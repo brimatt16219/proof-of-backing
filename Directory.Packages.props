@@ -1,0 +1,16 @@
+<Project>
+  <!-- Central package versions. No third-party cryptography packages are allowed (spec section 12). -->
+  <ItemGroup>
+    <!-- Runtime -->
+    <PackageVersion Include="System.CommandLine" Version="2.0.14" />
+
+    <!-- Tests -->
+    <PackageVersion Include="coverlet.MTP" Version="10.1.0" />
+    <PackageVersion Include="FsCheck" Version="3.6.0" />
+    <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
+    <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.Publisher</RootNamespace>
+    <Description>Proof of Backing publisher: builds the daily tree, statement, proofs, log entry, checkpoint and escrow bundle for one program.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pob.Publisher.Tests" />
+  </ItemGroup>
+
+</Project>

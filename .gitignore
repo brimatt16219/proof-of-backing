@@ -1,0 +1,40 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+
+# Test and coverage output
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+BenchmarkDotNet.Artifacts/
+
+# Demo and scratch output
+demo/out/
+out/
+
+# Docs build output
+docs/_site/
+docs/obj/
+docs/generated/
+
+# Node
+node_modules/
+js/pob-verify/dist/
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local tool state
+.dotnet/
+*.log

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.Verifier</RootNamespace>
+    <Description>Proof of Backing verifier: checks statements, inclusion proofs, logs and witness quorums, runs auditor mode and emits verification reports.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pob.Verifier.Tests" />
+  </ItemGroup>
+
+</Project>

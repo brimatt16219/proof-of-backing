@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.Witness</RootNamespace>
+    <Description>Proof of Backing witness: keeps per-program witness state, co-signs checkpoints and writes fork evidence.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pob.Witness.Tests" />
+  </ItemGroup>
+
+</Project>

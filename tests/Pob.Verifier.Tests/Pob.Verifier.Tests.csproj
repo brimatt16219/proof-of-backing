@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.Verifier.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pob.Verifier\Pob.Verifier.csproj" />
+    <ProjectReference Include="..\..\src\Pob.Publisher\Pob.Publisher.csproj" />
+  </ItemGroup>
+
+</Project>

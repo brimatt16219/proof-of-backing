@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Pob.Cli</RootNamespace>
+    <AssemblyName>pob</AssemblyName>
+    <PackageId>pob</PackageId>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>pob</ToolCommandName>
+    <Description>The pob command-line tool: publish, verify, audit, witness and escrow Proof of Backing statements. Works fully offline when given files.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
+    <ProjectReference Include="..\Pob.Publisher\Pob.Publisher.csproj" />
+    <ProjectReference Include="..\Pob.Verifier\Pob.Verifier.csproj" />
+    <ProjectReference Include="..\Pob.Witness\Pob.Witness.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pob.Cli.Tests" />
+    <InternalsVisibleTo Include="Pob.EndToEnd.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.Core</RootNamespace>
+    <Description>Proof of Backing core: amounts, canonical JSON, tagged hashing, Merkle sum tree, proofs, JWS and JWKS, data models, reconciliation, log hashing and escrow crypto.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pob.Core.Tests" />
+  </ItemGroup>
+
+</Project>

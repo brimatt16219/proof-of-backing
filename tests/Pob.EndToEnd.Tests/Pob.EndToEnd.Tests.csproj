@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.EndToEnd.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pob.Cli\Pob.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Pob.BankSim\Pob.BankSim.csproj" />
+  </ItemGroup>
+
+</Project>

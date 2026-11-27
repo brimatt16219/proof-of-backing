@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.Witness.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pob.Witness\Pob.Witness.csproj" />
+    <ProjectReference Include="..\..\src\Pob.Publisher\Pob.Publisher.csproj" />
+  </ItemGroup>
+
+</Project>

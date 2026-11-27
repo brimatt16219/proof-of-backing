@@ -1,0 +1,42 @@
+<Project>
+  <!-- Settings shared by every project in the repository. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>Proof of Backing contributors</Authors>
+    <Company>Proof of Backing</Company>
+    <Product>Proof of Backing</Product>
+    <Copyright>Copyright 2026 the Proof of Backing contributors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <!-- The owner replaces <owner> once the repository exists (owner task T-03). -->
+    <PackageProjectUrl>https://github.com/owner/proof-of-backing</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/owner/proof-of-backing</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>proof-of-liabilities;merkle-sum-tree;fbo;reconciliation;fintech</PackageTags>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Source projects document their public API. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/'))">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>
