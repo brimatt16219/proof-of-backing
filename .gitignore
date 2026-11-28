@@ -38,3 +38,8 @@ Thumbs.db
 # Local tool state
 .dotnet/
 *.log
+
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/

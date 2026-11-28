@@ -115,6 +115,9 @@ Every hash input starts with an ASCII tag and a zero byte, so a leaf can never b
 | `pob/0.1/node` | Inner node |
 | `pob/0.1/attest` | Compact attestation digest (section 6) |
 | `pob/0.1/stmt` | Compact statement digest (section 6) |
+| `pob/0.1/bank` | Onchain bank id (section 6) |
+| `pob/0.1/bank-register` | Bank registration digest (section 6) |
+| `pob/0.1/bank-rotate` | Bank key rotation digest (section 6) |
 
 `lp(x)` below means a 4-byte big-endian length followed by the bytes of `x`.
 
@@ -397,11 +400,13 @@ Two immutable Solidity contracts, with no owner, no upgrade path, no token and n
 | Contract and function | What it does |
 | --- | --- |
 | `BankDirectory.registerBank(bankId, key, jwksUrlHash, sig)` | A bank registers its P-256 public key; `sig` is the key signing its own registration, so nobody else can register a bank's key. `jwksUrlHash` lets verifiers cross-check the key against the bank's published JWKS |
-| `BankDirectory.rotateKey(bankId, newKey, sigByOldKey)` | Key rotation, signed by the current key; old keys stay valid for statements already posted |
+| `BankDirectory.rotateKey(bankId, newKey, sigByOldKey, sigByNewKey)` | Key rotation, signed by the current key and the new key; old keys stay valid for statements already posted |
 | `PobRegistry.registerProgram(programKey, fintechKey, bankId, fboKeys, policy)` | Creates a program once; the caller becomes its poster. The bank's key must already be in `BankDirectory` |
 | `PobRegistry.postStatement(stmt, attestations, fintechSig)` | Verifies the fintech signature and every bank attestation with the P-256 precompile; checks `seq` is exactly one more than the last, `as_of` increases, `prev_statement_digest` links, every declared FBO account is attested exactly once with the same `as_of`; recomputes attested cash, adjusted cash, coverage basis points and status under the program's policy; rejects the post if any value differs; stores the digest, root and status; emits `StatementPosted(programKey, seq, asOf, rootHash, rootSum, coverageBps, status)` |
 | `PobRegistry.latest(programKey)` and `statement(programKey, seq)` | Read the latest or any past accepted statement |
 | `PobRegistry.verifyInclusion(programKey, seq, leafHash, leafSum, index, path)` | View function that folds a Merkle sum path against the stored root, for apps that prefer an onchain check |
+
+**Bank ids (ADR 0010):** `bankId = SHA256("pob/0.1/bank" 0x00 || x || y)` of the bank's first key, so nobody can claim another bank's id. Registration and rotation digests also cover the chain id and the contract address. A key is used at most once, and only the current key is accepted for new statements.
 
 **Signature verification:** use the P-256 precompile at address `0x100` through OpenZeppelin Contracts' `P256` library. On Ethereum mainnet the precompile is EIP-7951 (Final, activated in the Fusaka upgrade, 6,900 gas per check; failure returns empty output rather than reverting). Base and other OP Stack chains expose the same interface at the same address. The library's Solidity fallback keeps tests working on chains without the precompile.
 

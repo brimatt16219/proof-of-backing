@@ -4,9 +4,8 @@ Resume from this file. The spec is `spec/SPEC.md`. The owner commits each piece 
 
 ## Current state
 
-- Phase: 4 (publisher and bank) complete.
-- Phase 0 has one open item: the Foundry project. It waits for Foundry to be installed.
-- Next: piece 6, phase 5 contracts. It needs Foundry on the build machine.
+- Phase: 5 (contracts) in progress. `MerkleSum` and `BankDirectory` are done.
+- Next: piece 7, `PobRegistry`. Foundry 1.10.1 is in `~/.foundry/bin` and not on PATH. Slither is not installed.
 
 ## Pieces
 
@@ -20,8 +19,8 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 | 3 | 2 | Merkle sum tree: leaves, padding tiers, ordering, proofs, property tests, 1M benchmark | done |
 | 4 | 3 | Formats: models, strict parsing, JSON Schemas, reconciliation math and statuses, check catalog | done |
 | 5 | 4 | Publisher, bank simulator with fault injection, one-day publish with compact signatures | done |
-| 6 | 0 and 5 | Foundry project, `MerkleSum`, `BankDirectory`, unit tests, CI jobs (needs Foundry) | next |
-| 7 | 5 | `PobRegistry`, fuzz, invariant and precompile tests, Slither, gas report, deploy scripts | |
+| 6 | 0 and 5 | Foundry project, `MerkleSum`, `BankDirectory`, unit tests, CI jobs | done |
+| 7 | 5 | `PobRegistry`, fuzz, invariant and precompile tests, Slither, gas report, deploy scripts | next |
 | 8 | 6 | `Pob.Chain` with Nethereum, finality rule, publish to Anvil and read back | |
 | 9 | 7 | File log, checkpoints, optional witness mode, fork evidence | |
 | 10 | 7 | Escrow recovery check (cipher and format are done in piece 5) | |
@@ -43,11 +42,12 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - Piece 3: `Pob.Core.Tree`: `TreeHash`, `MerkleSumTree`, `InclusionVerifier`. Roots and a proof match a separate Python implementation. Property tests: totals, every proof verifies, ledger order, every changed byte fails. `tools/Pob.Benchmarks` and `docs/dev/BENCHMARKS.md`. 240 tests.
 - Piece 4: `Pob.Core.Formats` (strict parsers for 13 formats and the ledger file), `Pob.Core.Reconciliation`, `Pob.Core.Reports` (catalog of 38 checks), `spec/schemas`. 383 tests.
 - Piece 5: `Pob.Core.Attestations`, `Pob.Core.Escrow` (cipher and plaintext), `Pob.Publisher` (`DayBuilder`, `DayPublisher`, `PublicLayout`), `Pob.BankSim`, `pob publish`. 440 tests.
+- Piece 6: Foundry project with pinned dependencies, `MerkleSum`, `BankDirectory`, P-256 helpers. 36 contract tests on Prague (fallback) and Osaka (precompile).
 
 ## Open decisions
 
 - Remaining spec conflicts listed in ADR 0004, each settled in its own phase.
-- Contract dependencies: choose how to pin OpenZeppelin Contracts and forge-std (piece 6). Versions seen on 2026-11-28: Foundry 1.10.1, OpenZeppelin Contracts 5.6.1.
+- Statement digests do not bind a chain or contract, and a program key could be claimed by someone else first (piece 7).
 - Docs generator: `../l3lint` exists and uses docfx, so the docs site will use docfx with the same theme and Pages workflow (ADR to be written in piece 18).
 - `pob bank-sim serve` can host `BankApp` in process (piece 12).
 
@@ -62,3 +62,4 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - 0007: Format details.
 - 0008: Status rules and the check catalog.
 - 0009: Publishing and the bank simulator.
+- 0010: Bank directory and the Foundry project.

@@ -16,7 +16,7 @@ After phase 1 the owner replaced `spec/SPEC.md` with a revised version. It adds 
 
 ## Conflicts found in the revised spec
 
-Each one is settled by an ADR in the phase that first needs it. Until then nothing depends on it. The phase 3 rows are settled by ADRs 0007 and 0008.
+Each one is settled by an ADR in the phase that first needs it. Until then nothing depends on it. The phase 3 rows are settled by ADRs 0007 and 0008, and the `registerBank` row by ADR 0010.
 
 | Spec text | Conflict | Phase |
 | --- | --- | --- |

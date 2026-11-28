@@ -40,3 +40,29 @@ jobs:
         run: dotnet test --solution ProofOfBacking.slnx -c Release --no-build
       - name: Benchmark the 1,000,000-customer targets
         run: dotnet run --project tools/Pob.Benchmarks -c Release --no-build
+
+  contracts:
+    name: Contracts (Foundry)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install pinned dependencies
+        run: npm ci --ignore-scripts
+      - name: Check formatting
+        run: forge fmt --check
+      - name: Test on Prague (Solidity P-256 fallback)
+        run: forge test
+      - name: Test on Osaka (P-256 precompile)
+        run: forge test
+        env:
+          FOUNDRY_PROFILE: osaka
+          POB_EXPECT_P256_PRECOMPILE: "true"

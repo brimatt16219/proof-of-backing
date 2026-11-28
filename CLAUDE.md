@@ -14,6 +14,16 @@ dotnet test --solution ProofOfBacking.slnx
 dotnet format ProofOfBacking.slnx --verify-no-changes
 ```
 
+Contracts (Foundry 1.10.1, in `contracts/`):
+
+```
+npm ci --ignore-scripts
+forge fmt --check
+forge test
+POB_EXPECT_P256_PRECOMPILE=true FOUNDRY_PROFILE=osaka forge test
+forge coverage --ir-minimum
+```
+
 The test runner is Microsoft.Testing.Platform (see `global.json`), so use `dotnet test --solution` or `dotnet test --project`.
 
 ## Hard constraints (spec section 12)
