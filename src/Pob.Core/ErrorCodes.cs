@@ -85,4 +85,22 @@ public static class ErrorCodes
 
     /// <summary>A timestamp is not RFC 3339 with whole seconds and an offset.</summary>
     public const string FormatTimestamp = "format.timestamp";
+
+    /// <summary>An escrow bundle does not decrypt or its contents are malformed.</summary>
+    public const string EscrowDecrypt = "escrow.decrypt";
+
+    /// <summary>A publish input does not belong to the program and day.</summary>
+    public const string PublishInput = "publish.input";
+
+    /// <summary>An output file already exists. Published files are never overwritten.</summary>
+    public const string PublishExists = "publish.exists";
+
+    /// <summary>The cutoff is in the future or not after the previous one.</summary>
+    public const string PublishTime = "publish.time";
+
+    /// <summary>The public program description differs from the published one.</summary>
+    public const string PublishProgramChanged = "publish.program_changed";
+
+    /// <summary>The published log does not link together.</summary>
+    public const string LogChain = "log.chain";
 }

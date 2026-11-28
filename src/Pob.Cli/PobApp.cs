@@ -11,18 +11,36 @@ internal static class PobApp
     /// <summary>
     /// Builds the root command.
     /// </summary>
-    public static RootCommand BuildRoot()
-    {
-        return new RootCommand($"Proof of Backing ({ProtocolVersion.Current}): publish and verify daily proofs that fintech balances are held at the partner bank.");
-    }
+    public static RootCommand BuildRoot(CliContext context) =>
+        new($"Proof of Backing ({ProtocolVersion.Current}): publish and verify daily proofs that fintech balances are held at the partner bank.")
+        {
+            PublishCommand.Build(context),
+        };
 
     /// <summary>
-    /// Parses and runs the command line, writing to the given streams.
+    /// Parses and runs the command line.
     /// </summary>
-    public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error)
+    public static async Task<int> RunAsync(string[] args, CliContext context)
     {
-        var root = BuildRoot();
-        var config = new InvocationConfiguration { Output = output, Error = error };
-        return await root.Parse(args).InvokeAsync(config).ConfigureAwait(false);
+        var parse = BuildRoot(context).Parse(args);
+        if (parse.Errors.Count > 0)
+        {
+            foreach (var error in parse.Errors)
+            {
+                await context.Error.WriteLineAsync($"error usage: {error.Message}").ConfigureAwait(false);
+            }
+            return ExitCodes.Usage;
+        }
+        var config = new InvocationConfiguration { Output = context.Output, Error = context.Error, EnableDefaultExceptionHandler = false };
+        try
+        {
+            return await parse.InvokeAsync(config).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The default handler exits with 1, which would read as WARN.
+            await context.Error.WriteLineAsync($"error internal: {ex}").ConfigureAwait(false);
+            return ExitCodes.Internal;
+        }
     }
 }

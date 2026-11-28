@@ -32,17 +32,20 @@ public sealed record Jwk(string X, string Y, string? Kid, string? Alg, string? U
         ["y"] = Y,
     });
 
-    /// <summary>Builds the public JWK of a P-256 key, with <c>kid</c> set to its thumbprint, <c>alg</c> ES256 and <c>use</c> sig.</summary>
+    /// <summary>Builds the public JWK of a P-256 signing key, with <c>kid</c> set to its thumbprint, <c>alg</c> ES256 and <c>use</c> sig.</summary>
     public static Jwk FromECDsa(ECDsa key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        var p = key.ExportParameters(includePrivateParameters: false);
-        if (p.Curve.Oid?.Value != EcdsaSigner.P256Oid)
-        {
-            throw new PobException(ErrorCodes.FormatKey, "Only P-256 keys are supported.");
-        }
-        var bare = new Jwk(Base64UrlStrict.Encode(p.Q.X), Base64UrlStrict.Encode(p.Q.Y), null, null, null);
+        var bare = FromParameters(key.ExportParameters(includePrivateParameters: false));
         return bare with { Kid = bare.Thumbprint, Alg = "ES256", Use = "sig" };
+    }
+
+    /// <summary>Builds a public JWK with no optional members from P-256 parameters.</summary>
+    public static Jwk FromParameters(ECParameters parameters)
+    {
+        return parameters.Curve.Oid?.Value == EcdsaSigner.P256Oid
+            ? new Jwk(Base64UrlStrict.Encode(parameters.Q.X), Base64UrlStrict.Encode(parameters.Q.Y), null, null, null)
+            : throw new PobException(ErrorCodes.FormatKey, "Only P-256 keys are supported.");
     }
 
     /// <summary>Parses a JWK strictly from JSON text.</summary>
@@ -113,11 +116,16 @@ public sealed record Jwk(string X, string Y, string? Kid, string? Alg, string? U
     }
 
     /// <summary>Creates a verifying key. Points that are not on P-256 are rejected.</summary>
-    public ECDsa ToECDsa()
+    public ECDsa ToECDsa() => Import(ECDsa.Create);
+
+    /// <summary>Creates a key agreement public key. Points that are not on P-256 are rejected.</summary>
+    public ECDiffieHellman ToEcdh() => Import(ECDiffieHellman.Create);
+
+    private T Import<T>(Func<ECParameters, T> create)
     {
         try
         {
-            return ECDsa.Create(new ECParameters
+            return create(new ECParameters
             {
                 Curve = ECCurve.NamedCurves.nistP256,
                 Q = new ECPoint { X = Base64UrlStrict.Decode(X), Y = Base64UrlStrict.Decode(Y) },

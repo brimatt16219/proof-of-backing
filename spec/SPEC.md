@@ -378,6 +378,8 @@ The entire public side is static files, so it can be hosted on any static host, 
 
 Per-customer inclusion proofs are **never** placed here. The fintech delivers each proof only to its owner, through the app's authenticated API.
 
+Publishing rules (ADR 0009): private files go to `{proofs-out}/{program_id}/{seq}/{acct}.json` and `{escrow-out}/{program_id}/{seq}.escrow.json`. Every output must be new, and the log entry is written after all other files of the day, just before `checkpoints/latest.jws`. `program.public.json` never changes. Published keys are added to and never removed. The daily secret is kept only inside the escrow bundle.
+
 ### Compact signed messages (for contracts)
 
 Contracts cannot cheaply parse JSON, so every bank attestation and every statement also carries a **compact signature** over a fixed binary layout, in addition to its JWS. Both verifiers check the JWS, the compact signature, and that the compact fields equal the JSON fields.
@@ -432,7 +434,7 @@ Because the manifest includes the day's `daily_secret`, a trustee can rebuild th
 
 ### Envelope (JSON, given to the escrow agent; its hash is public)
 
-- Generate an ephemeral P-256 key pair; run ECDH with the recipient's public key.
+- Generate an ephemeral P-256 key pair; run ECDH with the recipient's public key (a JWK without `alg` and `use`).
 - Derive a 32-byte key with HKDF-SHA-256 (random 32-byte salt, info `pob/0.1/escrow`).
 - Encrypt with AES-256-GCM (random 12-byte nonce). The additional authenticated data is the canonical JSON of the envelope header (`program_id`, `as_of`, `statement_digest`, `recipient_kid`, `epk`).
 - Envelope fields: `v`, `typ` (`pob.escrow-bundle`), the header fields, `hkdf_salt`, `nonce`, `ciphertext` and `tag` (base64url).

@@ -1,3 +1,3 @@
 using Pob.Cli;
 
-return await PobApp.RunAsync(args, Console.Out, Console.Error).ConfigureAwait(false);
+return await PobApp.RunAsync(args, CliContext.Create(Console.Out, Console.Error)).ConfigureAwait(false);
