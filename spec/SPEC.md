@@ -167,7 +167,7 @@ Known limit: inclusion proofs only protect customers who actually check, and sib
 
 Conventions for every format: UTF-8 JSON; hashes and salts as lowercase hex; amounts as decimal strings (section 3); timestamps as RFC 3339 with an offset; every object carries `"v": "pob/0.1"` and a `typ`. Unknown fields must be rejected by verifiers in v0.1 (strict parsing). Each format gets a JSON Schema (draft 2020-12) in `spec/schemas/`.
 
-JWS and key conventions (ADR 0002): every protected header is the canonical JSON of exactly `alg`, `kid` and `typ`, so its serialized member order is `alg`, `kid`, `typ`. `kid` is the RFC 7638 thumbprint of a key in the relevant JWKS. Signatures are the 64-byte `r || s` form from RFC 7518 section 3.4. All base64url text is unpadded and must be the canonical encoding. JWKs must be EC P-256 with only the members `kty`, `crv`, `x`, `y`, `kid`, `alg` (`ES256`) and `use` (`sig`); a `kid` that is not the key's thumbprint, or a private member `d`, is rejected. Strict JSON parsing also rejects duplicate member names, comments, trailing commas, a byte order mark and lone surrogates.
+JWS and key conventions (ADR 0002): every protected header is the canonical JSON of exactly `alg`, `kid` and `typ`, so its serialized member order is `alg`, `kid`, `typ`. `kid` is the RFC 7638 thumbprint of a key in the relevant JWKS. Signatures are the 64-byte `r || s` form from RFC 7518 section 3.4. All base64url text is unpadded and must be the canonical encoding. JWKs must be EC P-256 with only the members `kty`, `crv`, `x`, `y`, `kid`, `alg` (`ES256`) and `use` (`sig`); a `kid` that is not the key's thumbprint, or a private member `d`, is rejected. Ids are 1 to 64 letters, digits, dots, underscores or hyphens, starting with a letter or digit. JSON integers are plain digits up to 2^53 - 1 (ADR 0007). Strict JSON parsing also rejects duplicate member names, comments, trailing commas, a byte order mark and lone surrogates.
 
 ### Program configuration (`program.json`, private to the publisher)
 
@@ -190,11 +190,11 @@ JWS and key conventions (ADR 0002): every protected header is the canonical JSON
 
 ### Ledger snapshot input (`ledger.csv`, private)
 
-Header `customer_ref,balance`. `balance` is a signed integer string in minor units (negative means overdrawn). Duplicate `customer_ref` values are a hard error.
+Header `customer_ref,balance`. `balance` is a signed integer string in minor units (negative means overdrawn). Duplicate `customer_ref` values are a hard error. There is no quoting and no byte order mark. A `customer_ref` is 1 to 128 UTF-16 units without control characters, commas, pipes or double quotes (ADR 0007).
 
 ### Reconciling items input (`reconciling.json`, private, may be empty)
 
-Disclosed, categorized differences between bank cash and customer liabilities at cutoff, such as ACH credits received by the bank but not yet posted to customers. Each item: `kind` (one of `pending_ach_credit`, `pending_ach_debit`, `card_settlement_in_transit`, `fee_income_unswept`, `other`), `direction` (`adds_to_cash` or `subtracts_from_cash`), `amount`, `note`.
+Disclosed, categorized differences between bank cash and customer liabilities at cutoff, such as ACH credits received by the bank but not yet posted to customers. Each item: `kind` (one of `pending_ach_credit`, `pending_ach_debit`, `card_settlement_in_transit`, `fee_income_unswept`, `other`), `direction` (`adds_to_cash` or `subtracts_from_cash`), `amount`, `note`. The file is an object with `v`, `typ` (`pob.reconciling-items`), `program_id`, `as_of` and `items`.
 
 ### Bank attestation (JWS compact, public)
 
@@ -212,7 +212,8 @@ Protected header: `{"alg":"ES256","typ":"pob-attestation+jws","kid":"<thumbprint
   "currency": "USD",
   "ledger_balance": "2640000000",
   "issued_at": "2026-11-26T01:12:03-05:00",
-  "nonce": "9f2c41d08a7b6e35"
+  "nonce": "9f2c41d08a7b6e35",
+  "compact": { "digest": "<64 hex>", "r": "<64 hex>", "s": "<64 hex>" }
 }
 ```
 
@@ -240,13 +241,14 @@ Protected header: `{"alg":"ES256","typ":"pob-statement+jws","kid":"<thumbprint>"
     "liabilities": "2639870000",
     "receivables": "41200",
     "coverage_bps": 10000,
-    "reconciling_bps": 4,
+    "reconciling_bps": 0,
     "status": "PASS",
     "policy": { "warn_floor_bps": 9990, "max_reconciling_bps": 50 }
   },
   "escrow": { "bundle_hash": "<64 hex>", "recipient_kid": "<thumbprint>" },
-  "log": { "seq": 412, "prev_entry_hash": "<64 hex>" },
-  "published_at": "2026-11-26T02:00:00-05:00"
+  "log": { "seq": 412, "prev_entry_hash": "<64 hex>", "prev_statement_digest": "<64 hex>" },
+  "published_at": "2026-11-26T02:00:00-05:00",
+  "compact": { "digest": "<64 hex>", "r": "<64 hex>", "s": "<64 hex>" }
 }
 ```
 
@@ -288,7 +290,7 @@ Protected header: `{"alg":"ES256","typ":"pob-statement+jws","kid":"<thumbprint>"
 }
 ```
 
-`status` is `PASS`, `WARN`, `FAIL` (economics) or `INVALID` (any cryptographic or format check failed). Check ids form a fixed, documented catalog (for example `statement.signature`, `attestation.signature`, `attestation.freshness`, `proof.path_length`, `proof.root_match`, `log.chain`, `log.witness_quorum`, `reconcile.coverage`). Exit codes for CLIs: 0 PASS, 1 WARN, 2 FAIL, 3 INVALID, 64 usage error.
+`status` is `PASS`, `WARN`, `FAIL` (economics) or `INVALID` (any cryptographic or format check failed). A check result is `pass`, `warn`, `fail` or `pending_onchain` (only for `chain.finality`). Fields that could not be read are null. Check ids form a fixed, documented catalog in `CheckCatalog` (ADR 0008; for example `statement.signature`, `attestation.signature`, `attestation.freshness`, `proof.path_length`, `proof.root_match`, `log.chain`, `log.witness_quorum`, `reconcile.coverage`). Exit codes for CLIs: 0 PASS, 1 WARN, 2 FAIL, 3 INVALID, 64 usage error.
 
 Log entries, checkpoints and escrow bundles are defined in sections 6 and 7.
 
@@ -312,6 +314,8 @@ Log entries, checkpoints and escrow bundles are defined in sections 6 and 7.
 | `FAIL` | `coverage_bps_uncapped` is below `policy.warn_floor_bps` (default 9990, meaning 99.90%) |
 | `WARN` | Coverage is at least the floor but below 10000; or `reconciling_bps` exceeds `policy.max_reconciling_bps` (default 50); or the statement was published more than 36 hours after `as_of`; or the log skipped a business day; or the verifier runs more than 72 hours after `as_of` (stale) |
 | `PASS` | None of the above |
+
+Details (ADR 0008): the signed status, which the contract recomputes, uses only the amount rules (coverage and the item limit). Verifiers add the time rules, and the report status is the worst of all checks. Business days are Monday to Friday in the written offset of `as_of`. A gap between log entries is WARN. A program that has stopped posting is WARN after one missed business day and FAIL after three. Adding and subtracting items both count toward the limit. Basis points stop at 2^53 - 1. Negative adjusted cash or an overflow is INVALID.
 
 The policy values are part of the signed statement so verifiers judge each day by the rules the fintech committed to. Verifiers may apply stricter local policy and must say so in the report.
 
@@ -416,11 +420,13 @@ In the Synapse collapse the customer-level records were held by the failed middl
 UTF-8 text. The first line is a canonical JSON manifest; the remaining lines are pipe-delimited records with no padding (the same conventions as FDIC Part 370's output files):
 
 ```
-{"v":"pob/0.1","typ":"pob.escrow-manifest","program_id":"acme-pay-checking","as_of":"2026-11-25T23:59:59-05:00","statement_id":"<64 hex>","daily_secret":"<64 hex>","record_count":51234,"liabilities":"2639870000","receivables":"41200"}
+{"v":"pob/0.1","typ":"pob.escrow-manifest","program_id":"acme-pay-checking","as_of":"2026-11-25T23:59:59-05:00","statement_digest":"<64 hex>","daily_secret":"<64 hex>","record_count":51234,"liabilities":"2639870000","receivables":"41200"}
 customer_ref|acct|balance
 cus_000001|<64 hex>|125000
 cus_000002|<64 hex>|-4100
 ```
+
+`statement_digest` is the compact digest (section 6). The escrow cannot hold `statement_id`, because the statement holds the escrow hash (ADR 0007).
 
 Because the manifest includes the day's `daily_secret`, a trustee can rebuild the exact tree and every inclusion proof.
 
@@ -428,7 +434,7 @@ Because the manifest includes the day's `daily_secret`, a trustee can rebuild th
 
 - Generate an ephemeral P-256 key pair; run ECDH with the recipient's public key.
 - Derive a 32-byte key with HKDF-SHA-256 (random 32-byte salt, info `pob/0.1/escrow`).
-- Encrypt with AES-256-GCM (random 12-byte nonce). The additional authenticated data is the canonical JSON of the envelope header (`program_id`, `as_of`, `statement_id`, `recipient_kid`, `epk`).
+- Encrypt with AES-256-GCM (random 12-byte nonce). The additional authenticated data is the canonical JSON of the envelope header (`program_id`, `as_of`, `statement_digest`, `recipient_kid`, `epk`).
 - Envelope fields: `v`, `typ` (`pob.escrow-bundle`), the header fields, `hkdf_salt`, `nonce`, `ciphertext` and `tag` (base64url).
 - `bundle_hash` = SHA-256 of the canonical envelope. It goes into the signed statement, which binds the escrow to the day's published commitment.
 
@@ -642,7 +648,7 @@ verifyInclusion(input: {
 - For any list of balances: the root sum equals the total, every customer's proof verifies, and changing any single byte of any proof makes verification fail.
 - Sums near 2^62 are rejected rather than wrapped.
 - Leaf order is independent of input order (same root for any permutation of the ledger rows).
-- Reconciliation status is monotonic: adding cash never lowers the status; adding liabilities never raises it.
+- Reconciliation status is monotonic: adding cash never lowers the status; adding liabilities never raises coverage, never clears a FAIL, and without items never raises the status (ADR 0008).
 - Canonicalize, parse, canonicalize is idempotent.
 
 ### Shared test vectors (`spec/test-vectors/`)

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pob:0.1:reconciling-items",
+  "title": "Reconciling items input",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": "pob/0.1"
+    },
+    "typ": {
+      "const": "pob.reconciling-items"
+    },
+    "program_id": {
+      "$ref": "#/$defs/id"
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reconciling_item"
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "v",
+    "typ",
+    "program_id",
+    "as_of",
+    "items"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "An identifier."
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18})$",
+      "description": "Minor units from 0 to 2^62 - 1 as a decimal string. Parsers also check the upper limit."
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "RFC 3339 with whole seconds and an offset. Parsers also check that the date exists."
+    },
+    "reconciling_item": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "pending_ach_credit",
+            "pending_ach_debit",
+            "card_settlement_in_transit",
+            "fee_income_unswept",
+            "other"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "adds_to_cash",
+            "subtracts_from_cash"
+          ]
+        },
+        "amount": {
+          "$ref": "#/$defs/amount"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+        }
+      },
+      "required": [
+        "kind",
+        "direction",
+        "amount",
+        "note"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

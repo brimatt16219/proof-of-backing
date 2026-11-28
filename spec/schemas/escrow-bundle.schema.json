@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pob:0.1:escrow-bundle",
+  "title": "Encrypted escrow bundle",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": "pob/0.1"
+    },
+    "typ": {
+      "const": "pob.escrow-bundle"
+    },
+    "program_id": {
+      "$ref": "#/$defs/id"
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "statement_digest": {
+      "$ref": "#/$defs/hash"
+    },
+    "recipient_kid": {
+      "$ref": "#/$defs/kid"
+    },
+    "epk": {
+      "$ref": "#/$defs/epk"
+    },
+    "hkdf_salt": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "description": "32 bytes as base64url."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16}$",
+      "description": "12 bytes as base64url."
+    },
+    "ciphertext": {
+      "$ref": "#/$defs/base64url"
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}[AQgw]$",
+      "description": "16 bytes as base64url."
+    }
+  },
+  "required": [
+    "v",
+    "typ",
+    "program_id",
+    "as_of",
+    "statement_digest",
+    "recipient_kid",
+    "epk",
+    "hkdf_salt",
+    "nonce",
+    "ciphertext",
+    "tag"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "An identifier."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "32 bytes as lowercase hex."
+    },
+    "kid": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "description": "An RFC 7638 thumbprint."
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "RFC 3339 with whole seconds and an offset. Parsers also check that the date exists."
+    },
+    "base64url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Canonical unpadded base64url."
+    },
+    "coordinate": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "description": "A P-256 coordinate, 32 bytes as base64url."
+    },
+    "epk": {
+      "type": "object",
+      "properties": {
+        "kty": {
+          "const": "EC"
+        },
+        "crv": {
+          "const": "P-256"
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        }
+      },
+      "required": [
+        "kty",
+        "crv",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

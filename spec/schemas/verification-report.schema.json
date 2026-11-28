@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pob:0.1:verification-report",
+  "title": "Verification report",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": "pob/0.1"
+    },
+    "typ": {
+      "const": "pob.verification-report"
+    },
+    "program_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "as_of": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "statement_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/hash"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "statement.format",
+              "statement.signature",
+              "statement.compact",
+              "statement.program",
+              "attestation.format",
+              "attestation.signature",
+              "attestation.compact",
+              "attestation.binding",
+              "attestation.freshness",
+              "attestation.accounts",
+              "reconcile.math",
+              "reconcile.coverage",
+              "reconcile.limit",
+              "policy.local",
+              "statement.timeliness",
+              "statement.staleness",
+              "proof.format",
+              "proof.statement",
+              "proof.account",
+              "proof.path_length",
+              "proof.leaf_index",
+              "proof.overflow",
+              "proof.root_match",
+              "log.format",
+              "log.chain",
+              "log.statement",
+              "log.checkpoint",
+              "log.witness_quorum",
+              "log.business_days",
+              "log.posting_gap",
+              "escrow.bundle_hash",
+              "escrow.decrypt",
+              "escrow.accounts_unique",
+              "escrow.totals",
+              "escrow.root_match",
+              "chain.statement_match",
+              "chain.sequence",
+              "chain.finality"
+            ]
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "warn",
+              "fail",
+              "pending_onchain"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1000,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+          }
+        },
+        "required": [
+          "id",
+          "result",
+          "detail"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 38
+    },
+    "coverage_bps_uncapped": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "WARN",
+        "FAIL",
+        "INVALID"
+      ]
+    },
+    "verified_at": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "verifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+    }
+  },
+  "required": [
+    "v",
+    "typ",
+    "program_id",
+    "as_of",
+    "statement_id",
+    "checks",
+    "coverage_bps_uncapped",
+    "status",
+    "verified_at",
+    "verifier"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "An identifier."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "32 bytes as lowercase hex."
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "RFC 3339 with whole seconds and an offset. Parsers also check that the date exists."
+    }
+  }
+}

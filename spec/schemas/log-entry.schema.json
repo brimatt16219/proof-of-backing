@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pob:0.1:log-entry",
+  "title": "Statement log entry",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": "pob/0.1"
+    },
+    "typ": {
+      "const": "pob.log-entry"
+    },
+    "program_id": {
+      "$ref": "#/$defs/id"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "statement_id": {
+      "$ref": "#/$defs/hash"
+    },
+    "prev_entry_hash": {
+      "$ref": "#/$defs/hash"
+    }
+  },
+  "required": [
+    "v",
+    "typ",
+    "program_id",
+    "seq",
+    "as_of",
+    "statement_id",
+    "prev_entry_hash"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "An identifier."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "32 bytes as lowercase hex."
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "RFC 3339 with whole seconds and an offset. Parsers also check that the date exists."
+    }
+  }
+}

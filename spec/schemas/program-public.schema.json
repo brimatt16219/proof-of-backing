@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pob:0.1:program-public",
+  "title": "Public program description",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": "pob/0.1"
+    },
+    "typ": {
+      "const": "pob.program-public"
+    },
+    "program_id": {
+      "$ref": "#/$defs/id"
+    },
+    "fintech_id": {
+      "$ref": "#/$defs/id"
+    },
+    "fintech_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+    },
+    "currency": {
+      "$ref": "#/$defs/currency"
+    },
+    "bank": {
+      "type": "object",
+      "properties": {
+        "bank_id": {
+          "$ref": "#/$defs/id"
+        },
+        "fbo_accounts": {
+          "$ref": "#/$defs/fbo_accounts"
+        }
+      },
+      "required": [
+        "bank_id",
+        "fbo_accounts"
+      ],
+      "additionalProperties": false
+    },
+    "witnesses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "witness_id": {
+            "$ref": "#/$defs/id"
+          },
+          "jwks": {
+            "$ref": "#/$defs/jwks"
+          }
+        },
+        "required": [
+          "witness_id",
+          "jwks"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    }
+  },
+  "required": [
+    "v",
+    "typ",
+    "program_id",
+    "fintech_id",
+    "fintech_name",
+    "currency",
+    "bank",
+    "witnesses",
+    "policy"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "An identifier."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "An ISO 4217 currency code."
+    },
+    "kid": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "description": "An RFC 7638 thumbprint."
+    },
+    "coordinate": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "description": "A P-256 coordinate, 32 bytes as base64url."
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "warn_floor_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "max_reconciling_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "warn_floor_bps",
+        "max_reconciling_bps"
+      ],
+      "additionalProperties": false
+    },
+    "fbo_accounts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "uniqueItems": true
+    },
+    "jwk": {
+      "type": "object",
+      "properties": {
+        "kty": {
+          "const": "EC"
+        },
+        "crv": {
+          "const": "P-256"
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "kid": {
+          "$ref": "#/$defs/kid"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "use": {
+          "const": "sig"
+        }
+      },
+      "required": [
+        "kty",
+        "crv",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    },
+    "jwks": {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jwk"
+          }
+        }
+      },
+      "required": [
+        "keys"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

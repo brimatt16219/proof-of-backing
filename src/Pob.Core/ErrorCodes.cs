@@ -79,4 +79,10 @@ public static class ErrorCodes
 
     /// <summary>The path does not lead to the committed root hash and sum.</summary>
     public const string ProofRootMatch = "proof.root_match";
+
+    /// <summary>A JSON object does not match its format.</summary>
+    public const string FormatSchema = "format.schema";
+
+    /// <summary>A timestamp is not RFC 3339 with whole seconds and an offset.</summary>
+    public const string FormatTimestamp = "format.timestamp";
 }
