@@ -86,6 +86,18 @@ contract MerkleSumTest is Test {
         assertFalse(MerkleSum.verify(root, MerkleSum.MAX_AMOUNT + 1, 2, LEAF, 1, 0, path));
     }
 
+    function test_LargestTreeVerifies() public pure {
+        PathStep[] memory path = new PathStep[](24);
+        bytes32 hash = LEAF;
+        uint64 sum = BALANCE;
+        for (uint256 i = 0; i < 24; ++i) {
+            path[i] = PathStep(bytes32(i), 1);
+            hash = MerkleSum.node(hash, sum, path[i].hash, 1);
+            sum += 1;
+        }
+        assertTrue(MerkleSum.verify(hash, sum, 1 << 24, LEAF, BALANCE, 0, path));
+    }
+
     function test_SummationAttackFails() public pure {
         PathStep[] memory path = _path();
         path[0].sum += 50;

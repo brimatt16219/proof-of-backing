@@ -21,7 +21,8 @@ npm ci --ignore-scripts
 forge fmt --check
 forge test
 POB_EXPECT_P256_PRECOMPILE=true FOUNDRY_PROFILE=osaka forge test
-forge coverage --ir-minimum
+forge coverage --ir-minimum --no-match-contract Invariant
+slither . --fail-high
 ```
 
 The test runner is Microsoft.Testing.Platform (see `global.json`), so use `dotnet test --solution` or `dotnet test --project`.
