@@ -157,6 +157,8 @@ Known limit: inclusion proofs only protect customers who actually check, and sib
 
 Conventions for every format: UTF-8 JSON; hashes and salts as lowercase hex; amounts as decimal strings (section 3); timestamps as RFC 3339 with an offset; every object carries `"v": "pob/0.1"` and a `typ`. Unknown fields must be rejected by verifiers in v0.1 (strict parsing). Each format gets a JSON Schema (draft 2020-12) in `spec/schemas/`.
 
+JWS and key conventions (ADR 0002): every protected header is the canonical JSON of exactly `alg`, `kid` and `typ`, so its serialized member order is `alg`, `kid`, `typ`. `kid` is the RFC 7638 thumbprint of a key in the relevant JWKS. Signatures are the 64-byte `r || s` form from RFC 7518 section 3.4. All base64url text is unpadded and must be the canonical encoding. JWKs must be EC P-256 with only the members `kty`, `crv`, `x`, `y`, `kid`, `alg` (`ES256`) and `use` (`sig`); a `kid` that is not the key's thumbprint, or a private member `d`, is rejected. Strict JSON parsing also rejects duplicate member names, comments, trailing commas, a byte order mark and lone surrogates.
+
 ### Program configuration (`program.json`, private to the publisher)
 
 ```json

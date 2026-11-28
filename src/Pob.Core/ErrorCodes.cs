@@ -1,0 +1,46 @@
+namespace Pob.Core;
+
+/// <summary>
+/// Stable error codes for low-level primitives. Report check ids build on these (see the check catalog).
+/// </summary>
+public static class ErrorCodes
+{
+    /// <summary>Unexpected internal failure.</summary>
+    public const string Internal = "internal";
+
+    /// <summary>An amount string is not a canonical decimal in the range 0 to 2^62 - 1.</summary>
+    public const string FormatAmount = "format.amount";
+
+    /// <summary>An amount addition or subtraction left the range 0 to 2^62 - 1.</summary>
+    public const string AmountOverflow = "amount.overflow";
+
+    /// <summary>Hex text is not lowercase or has the wrong length.</summary>
+    public const string FormatHex = "format.hex";
+
+    /// <summary>Base64url text has padding, a wrong alphabet or non-canonical trailing bits.</summary>
+    public const string FormatBase64Url = "format.base64url";
+
+    /// <summary>Input is not strict I-JSON (bad syntax, duplicate names, lone surrogates, non-finite numbers).</summary>
+    public const string FormatJson = "format.json";
+
+    /// <summary>Signed or hashed JSON is not in RFC 8785 canonical form.</summary>
+    public const string FormatCanonical = "format.canonical";
+
+    /// <summary>A JWK or JWKS document is malformed or outside the PoB profile.</summary>
+    public const string FormatJwk = "format.jwk";
+
+    /// <summary>A key file is malformed, the wrong curve or too permissive.</summary>
+    public const string FormatKey = "format.key";
+
+    /// <summary>A JWS compact string is malformed.</summary>
+    public const string JwsFormat = "jws.format";
+
+    /// <summary>A JWS protected header is outside the PoB profile or has the wrong <c>typ</c>.</summary>
+    public const string JwsHeader = "jws.header";
+
+    /// <summary>A JWS <c>kid</c> is not in the trusted key set.</summary>
+    public const string JwsKid = "jws.kid";
+
+    /// <summary>A JWS signature does not verify.</summary>
+    public const string JwsSignature = "jws.signature";
+}
