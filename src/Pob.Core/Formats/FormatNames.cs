@@ -9,6 +9,9 @@ public static class FormatTypes
     /// <summary>Public program description.</summary>
     public const string ProgramPublic = "pob.program-public";
 
+    /// <summary>A bank's agreement to a program registration.</summary>
+    public const string ProgramApproval = "pob.program-approval";
+
     /// <summary>Reconciling items input.</summary>
     public const string ReconcilingItems = "pob.reconciling-items";
 

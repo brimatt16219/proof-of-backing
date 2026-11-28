@@ -15,6 +15,8 @@ internal static class PobApp
         new($"Proof of Backing ({ProtocolVersion.Current}): publish and verify daily proofs that fintech balances are held at the partner bank.")
         {
             PublishCommand.Build(context),
+            ChainCommands.Build(context),
+            VerifyCommands.Build(context),
         };
 
     /// <summary>

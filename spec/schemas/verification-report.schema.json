@@ -82,6 +82,7 @@
               "escrow.accounts_unique",
               "escrow.totals",
               "escrow.root_match",
+              "chain.program",
               "chain.statement_match",
               "chain.sequence",
               "chain.finality"
@@ -110,7 +111,7 @@
         "additionalProperties": false
       },
       "minItems": 1,
-      "maxItems": 38
+      "maxItems": 39
     },
     "coverage_bps_uncapped": {
       "anyOf": [

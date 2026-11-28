@@ -33,6 +33,16 @@
           "xunit.v3.mtp-v2": "[4.0.2]"
         }
       },
+      "ADRaffy.ENSNormalize": {
+        "type": "Transitive",
+        "resolved": "0.3.1",
+        "contentHash": "iv/gGQYoEr0BjT6sB/q9yDyktA+h6JW3fInVJwey89kd3tn/CSYWhhTrS8G20wwcyNtln/DA4Te4W0SC+/GHGw=="
+      },
+      "BouncyCastle.Cryptography": {
+        "type": "Transitive",
+        "resolved": "2.5.1",
+        "contentHash": "zy8TMeTP+1FH2NrLaNZtdRbBdq7u5MI+NFZQOBSM69u5RFkciinwzV2eveY6Kjf5MzgsYvvl6kTStsj3JrXqkg=="
+      },
       "DiffEngine": {
         "type": "Transitive",
         "resolved": "11.3.0",
@@ -133,6 +143,11 @@
         "resolved": "10.0.12",
         "contentHash": "45cV+UeI0chPAIXrx9Wv7K4PJXuuIR2pnOur5MOAo6kOFclBHSLLDrvGAxMfWRMtUvpv/kQZkxlgaUN56jwzSQ=="
       },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "/HggWBbTwy8TgebGSX5DBZ24ndhzi93sHUBDvP1IxbZD7FDokYzdAr6+vbWGjw2XAfR2EJ1sfKUotpjHnFWPxA=="
+      },
       "Microsoft.Extensions.Primitives": {
         "type": "Transitive",
         "resolved": "10.0.12",
@@ -172,6 +187,204 @@
         "type": "Transitive",
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "NBitcoin.Secp256k1": {
+        "type": "Transitive",
+        "resolved": "3.1.1",
+        "contentHash": "ekF91qDK2+TI9FFhXvjClfUOQ3DWxNhvjh8Eoqawk1KPk/hCURpc8xoyeprtAiIoM5wgPnWeFxQybVWhl2NsHA=="
+      },
+      "Nethereum.ABI": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "FzK9WZLUgz4IwpYenjsSh2LRWbQlgMNxCudmYrEOJiKto0LI4L2smrNWfQQklZi9x1YQPd5tXNzHcEiRs3YXag==",
+        "dependencies": {
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Accounts": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "qDwDK1kBmCNe2Kym5iv+gdKydyYP6dTXoM1IlAi/aNGGqxV5CQbuujI3+L+YqX9EHwQowmIElkuUjIPE3mUZEQ==",
+        "dependencies": {
+          "Nethereum.KeyStore": "7.1.0",
+          "Nethereum.RPC": "7.1.0",
+          "Nethereum.Signer": "7.1.0",
+          "Nethereum.Signer.EIP712": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.BlockchainProcessing": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "2UqnNlwZ+b8P4y87/XOFnsviScITbtSZM7dKkigjB06Og7AQN6DrEUhAmWbIN1WZDsc37XWVXYe4AQOsgNVgnA==",
+        "dependencies": {
+          "Nethereum.Contracts": "7.1.0",
+          "Nethereum.EVM": "7.1.0",
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.JsonRpc.RpcClient": "7.1.0",
+          "Nethereum.RPC": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Contracts": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "rztAJyZj1mm19MxfnTxnpaRLJmf9vaH608UBemvzH+31rg/STylRCx1OAZRkJWXjixzbNq7kwv0WFTG7Ydgs5g==",
+        "dependencies": {
+          "ADRaffy.ENSNormalize": "0.3.1",
+          "Nethereum.ABI": "7.1.0",
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.RPC": "7.1.0",
+          "Nethereum.Util.Rest": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.EVM": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "v92ZnqdQrBfIxe0DMJV+raXkgPlzGejEDR6QwiYZhJFVOtX3IOEFuBCuS6ViyQTwh5BOtJ7Ipsq6nmkXJGZhMw==",
+        "dependencies": {
+          "Nethereum.ABI": "7.1.0",
+          "Nethereum.Contracts": "7.1.0",
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.RPC": "7.1.0",
+          "Nethereum.Signer": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Hex": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "a5qw5lMDaZ3QFuSGM+4fK+9rez6buZdqmaUl6eqt2J0zWrC7VCeFz5NIixiLogsr5wf635ptN5i6I+waG/3ifw==",
+        "dependencies": {
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.JsonRpc.Client": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "oCZ/5GgaYD0tmqMc6CtZhMU7ALPKyflQkSiUJUpnRmEO2QtadIo9cn6Kg0HHty2mMWbXe+I9bXnuYxeR+7OKZQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "6.0.0",
+          "Nethereum.Hex": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.JsonRpc.RpcClient": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "6oZVXDO0LZfrOQX2T9X7XxsmhqeJHoBVNKhUbboOPZmfQkPcinzWdnF9QIMbDZ9gqiAiqVSd5DU4vzXwbgWt/Q==",
+        "dependencies": {
+          "Nethereum.JsonRpc.Client": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.KeyStore": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "ZnMQfo3DMlLqQf1igVagrKdKhGEB2/wBU9XCzjpHFsb3jfZuN78Hh+1+LxaABqO+gANF4bV8qkZAG2uNA76xIA==",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "[2.5.1, 3.0.0)",
+          "Nethereum.Hex": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Merkle.Patricia": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "k8AAK4k3zOod/U61BkuVb9hFgSdUGe87gLs41UUZHp/HRRGZ5YeaELZkuZVO1Oyuuik0dlH9im3JYY6fW/dTgA==",
+        "dependencies": {
+          "Nethereum.Model": "7.1.0",
+          "Nethereum.RLP": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Model": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "HZKqSdv3hmRH5SCHHYEAgSH9tLquHauTo63VEU/17GyRq+Ec8vSZWlgP9TypMbcU/0UNlebXllu0k7b53AT8ow==",
+        "dependencies": {
+          "Nethereum.RLP": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.RLP": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "eB/SfkJpZg4nilHk9mi2O0HyVxdxoNscQRTxcVDZJruR+GMXGM8VUe4AYo6wI+uQ5c+iPu9yRZdRZmD0+qiOaw==",
+        "dependencies": {
+          "Nethereum.Hex": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.RPC": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "KCw2n3NOjBMSbgr/0JTob4y87/E8oAe0TW8Y3P/K1B+C8zzZShrXu9scCAK326PhqzdfyMlTBHxp5uaw3dMpHg==",
+        "dependencies": {
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.JsonRpc.Client": "7.1.0",
+          "Nethereum.Merkle.Patricia": "7.1.0",
+          "Nethereum.Model": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Signer": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "udzEOUhnoz8KddKo1cMKw7/Ff+KlwHkXfEXsrkvO0PRmGz8o6+S4MXoja3pm8eSB+WXDcWyZLs8yklieh1ldGw==",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "[2.5.1, 3.0.0)",
+          "NBitcoin.Secp256k1": "3.1.1",
+          "Nethereum.ABI": "7.1.0",
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.Model": "7.1.0",
+          "Nethereum.RLP": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Signer.EIP712": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "WITdBAcpzHh6KCu9fJqE7GWT/gpLCuS74uZjasDupvm/o+YQUDC30JqYvqANLp8t0yEKorhm0526MXNJA6874g==",
+        "dependencies": {
+          "Nethereum.ABI": "7.1.0",
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.Signer": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Util": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "InociKzU8YYkhsFfsgmjAFFhnEZ9Ax59eNeYGu6IUaJvo3FwvywQa/I7ezArbTklmHPnY6kqd/dI6Crgl4OlYg==",
+        "dependencies": {
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.RLP": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Nethereum.Util.Rest": {
+        "type": "Transitive",
+        "resolved": "7.1.0",
+        "contentHash": "ppjlZUUJdcqchONrttxwefwyklTF9gqK3NdLGKnOn167xze2+gmsfUiV8Jz3sZqXBPPoeOaI+Q7NNDwgMA86Fg==",
+        "dependencies": {
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
+        }
+      },
+      "Newtonsoft.Json": {
+        "type": "Transitive",
+        "resolved": "13.0.4",
+        "contentHash": "pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A=="
       },
       "System.CodeDom": {
         "type": "Transitive",
@@ -262,6 +475,7 @@
       "pob": {
         "type": "Project",
         "dependencies": {
+          "Pob.Chain": "[0.1.0, )",
           "Pob.Core": "[0.1.0, )",
           "Pob.Publisher": "[0.1.0, )",
           "Pob.Verifier": "[0.1.0, )",
@@ -272,6 +486,13 @@
       "pob.banksim": {
         "type": "Project",
         "dependencies": {
+          "Pob.Core": "[0.1.0, )"
+        }
+      },
+      "pob.chain": {
+        "type": "Project",
+        "dependencies": {
+          "Nethereum.Web3": "[7.1.0, )",
           "Pob.Core": "[0.1.0, )"
         }
       },
@@ -294,6 +515,25 @@
         "type": "Project",
         "dependencies": {
           "Pob.Core": "[0.1.0, )"
+        }
+      },
+      "Nethereum.Web3": {
+        "type": "CentralTransitive",
+        "requested": "[7.1.0, )",
+        "resolved": "7.1.0",
+        "contentHash": "agDTirCXQCCcjWmJkxSnqs2TlesANfhdeW8OIx6tiIkvpRqhhAYUo8y/uactUCIxTUS5OSQugnN0TZdEWOt1kQ==",
+        "dependencies": {
+          "Nethereum.ABI": "7.1.0",
+          "Nethereum.Accounts": "7.1.0",
+          "Nethereum.BlockchainProcessing": "7.1.0",
+          "Nethereum.Contracts": "7.1.0",
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.JsonRpc.RpcClient": "7.1.0",
+          "Nethereum.KeyStore": "7.1.0",
+          "Nethereum.RPC": "7.1.0",
+          "Nethereum.Signer": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
         }
       },
       "System.CommandLine": {

@@ -12,13 +12,13 @@ internal static class PublishCommand
 {
     public static Command Build(CliContext context)
     {
-        var program = Required("--program", "Program configuration file.");
-        var ledger = Required("--ledger", "Ledger snapshot CSV.");
-        var asOf = Required("--as-of", "Cutoff as an RFC 3339 timestamp with an offset.");
-        var attestations = Required("--attestations", "Folder of .jws files, or the bank's base URL.");
-        var publicOut = Required("--public-out", "Public output folder.");
-        var proofsOut = Required("--proofs-out", "Private output folder for customer proofs.");
-        var escrowOut = Required("--escrow-out", "Private output folder for escrow bundles.");
+        var program = Options.Required("--program", "Program configuration file.");
+        var ledger = Options.Required("--ledger", "Ledger snapshot CSV.");
+        var asOf = Options.Required("--as-of", "Cutoff as an RFC 3339 timestamp with an offset.");
+        var attestations = Options.Required("--attestations", "Folder of .jws files, or the bank's base URL.");
+        var publicOut = Options.Required("--public-out", "Public output folder.");
+        var proofsOut = Options.Required("--proofs-out", "Private output folder for customer proofs.");
+        var escrowOut = Options.Required("--escrow-out", "Private output folder for escrow bundles.");
         var reconciling = new Option<string?>("--reconciling") { Description = "Reconciling items file." };
 
         var command = new Command("publish", "Runs the full daily cycle for one program and day. Never overwrites a published day.")
@@ -63,6 +63,4 @@ internal static class PublishCommand
             _ => ExitCodes.Internal,
         };
     }
-
-    private static Option<string> Required(string name, string description) => new(name) { Description = description, Required = true };
 }

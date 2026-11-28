@@ -103,4 +103,22 @@ public static class ErrorCodes
 
     /// <summary>The published log does not link together.</summary>
     public const string LogChain = "log.chain";
+
+    /// <summary>A chain address is malformed.</summary>
+    public const string FormatAddress = "format.address";
+
+    /// <summary>A public file is missing or cannot be read.</summary>
+    public const string PublicFileMissing = "public.missing";
+
+    /// <summary>The chain is not on the allow list.</summary>
+    public const string ChainNotAllowed = "chain.not_allowed";
+
+    /// <summary>The chain endpoint cannot be used.</summary>
+    public const string ChainRpc = "chain.rpc";
+
+    /// <summary>A contract refused the transaction.</summary>
+    public const string ChainRefused = "chain.refused";
+
+    /// <summary>The program is not registered as expected.</summary>
+    public const string ChainProgram = "chain.program";
 }

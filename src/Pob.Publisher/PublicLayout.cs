@@ -1,5 +1,6 @@
 using System.Globalization;
 using Pob.Core;
+using Pob.Core.Files;
 using Pob.Core.Formats;
 using Pob.Core.Jws;
 using Pob.Core.Keys;
@@ -18,29 +19,29 @@ public sealed class PublicLayout
     {
         ArgumentNullException.ThrowIfNull(publicOut);
         ArgumentNullException.ThrowIfNull(programId);
-        _root = Path.Combine(publicOut, "programs", programId);
+        _root = Path.Combine(publicOut, PublicPaths.ProgramFolder(programId));
     }
 
     /// <summary>The public program description.</summary>
-    public string ProgramFile => Path.Combine(_root, "program.public.json");
+    public string ProgramFile => Path.Combine(_root, PublicPaths.Program);
 
     /// <summary>The fintech's keys.</summary>
-    public string FintechJwks => Path.Combine(_root, "keys", "fintech.jwks.json");
+    public string FintechJwks => Path.Combine(_root, PublicPaths.FintechJwks);
 
     /// <summary>A mirror of the bank's keys.</summary>
-    public string BankJwks => Path.Combine(_root, "keys", "bank.jwks.json");
+    public string BankJwks => Path.Combine(_root, PublicPaths.BankJwks);
 
     /// <summary>The newest checkpoint.</summary>
-    public string LatestCheckpoint => Path.Combine(_root, "checkpoints", "latest.jws");
+    public string LatestCheckpoint => Path.Combine(_root, PublicPaths.LatestCheckpoint);
 
     /// <summary>A log entry.</summary>
-    public string Entry(long seq) => Path.Combine(_root, "log", "entries", Name(seq, "json"));
+    public string Entry(long seq) => Path.Combine(_root, PublicPaths.Entry(seq));
 
     /// <summary>A statement.</summary>
-    public string Statement(long seq) => Path.Combine(_root, "statements", Name(seq, "jws"));
+    public string Statement(long seq) => Path.Combine(_root, PublicPaths.Statement(seq));
 
     /// <summary>A checkpoint.</summary>
-    public string Checkpoint(long seq) => Path.Combine(_root, "checkpoints", Name(seq, "jws"));
+    public string Checkpoint(long seq) => Path.Combine(_root, PublicPaths.Checkpoint(seq));
 
     /// <summary>
     /// Reads where the log stands. Every entry, its link and the last statement are checked.
@@ -120,8 +121,6 @@ public sealed class PublicLayout
             SafeFiles.Replace(path, new Jwks([.. existing, .. added]).ToCanonicalJson());
         }
     }
-
-    private static string Name(long seq, string extension) => string.Create(CultureInfo.InvariantCulture, $"{seq}.{extension}");
 
     private static PobException Broken(long seq) =>
         new(ErrorCodes.LogChain, string.Create(CultureInfo.InvariantCulture, $"The published log is broken at entry {seq}."));

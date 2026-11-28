@@ -25,4 +25,16 @@ public static class DomainTags
 
     /// <summary>Compact statement digest (spec section 6).</summary>
     public const string Statement = "pob/0.1/stmt";
+
+    /// <summary>Onchain bank id (spec section 6).</summary>
+    public const string Bank = "pob/0.1/bank";
+
+    /// <summary>Bank registration digest (spec section 6).</summary>
+    public const string BankRegister = "pob/0.1/bank-register";
+
+    /// <summary>Onchain program id (spec section 6).</summary>
+    public const string Program = "pob/0.1/program";
+
+    /// <summary>Program registration digest (spec section 6).</summary>
+    public const string ProgramRegister = "pob/0.1/program-register";
 }

@@ -25,6 +25,8 @@ forge coverage --ir-minimum --no-match-contract Invariant
 slither . --fail-high
 ```
 
+After a contract change, run `forge build` and `node export-artifacts.mjs` in `contracts/`. The .NET chain tests need Foundry.
+
 The test runner is Microsoft.Testing.Platform (see `global.json`), so use `dotnet test --solution` or `dotnet test --project`.
 
 ## Hard constraints (spec section 12)

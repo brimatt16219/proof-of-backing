@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pob:0.1:program-approval",
+  "title": "Bank agreement to a program registration",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": "pob/0.1"
+    },
+    "typ": {
+      "const": "pob.program-approval"
+    },
+    "program_id": {
+      "$ref": "#/$defs/id"
+    },
+    "bank_id": {
+      "$ref": "#/$defs/hash"
+    },
+    "poster": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{40}$",
+      "description": "An address, lowercase."
+    },
+    "compact": {
+      "$ref": "#/$defs/compact"
+    }
+  },
+  "required": [
+    "v",
+    "typ",
+    "program_id",
+    "bank_id",
+    "poster",
+    "compact"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "An identifier."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "32 bytes as lowercase hex."
+    },
+    "compact": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/hash"
+        },
+        "r": {
+          "$ref": "#/$defs/hash"
+        },
+        "s": {
+          "$ref": "#/$defs/hash"
+        }
+      },
+      "required": [
+        "digest",
+        "r",
+        "s"
+      ],
+      "additionalProperties": false,
+      "description": "A low-s P-256 signature over a compact digest."
+    }
+  }
+}

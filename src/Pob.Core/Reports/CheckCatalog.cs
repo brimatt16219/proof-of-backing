@@ -60,6 +60,7 @@ public static class CheckCatalog
         new("escrow.accounts_unique", CheckKind.Integrity, "Every customer appears exactly once with the right account commitment."),
         new("escrow.totals", CheckKind.Integrity, "The escrowed totals equal the statement's totals."),
         new("escrow.root_match", CheckKind.Integrity, "The tree rebuilt from escrow has the statement's root."),
+        new("chain.program", CheckKind.Integrity, "The registered program matches the published keys, policy and FBO accounts."),
         new("chain.statement_match", CheckKind.Integrity, "The onchain statement equals the published one."),
         new("chain.sequence", CheckKind.Integrity, "Onchain sequence numbers have no gap and match the file log."),
         new("chain.finality", CheckKind.Advisory, "The onchain statement is final."),

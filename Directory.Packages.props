@@ -2,6 +2,7 @@
   <!-- Central package versions. No third-party cryptography packages are allowed (spec section 12). -->
   <ItemGroup>
     <!-- Runtime -->
+    <PackageVersion Include="Nethereum.Web3" Version="7.1.0" />
     <PackageVersion Include="System.CommandLine" Version="2.0.14" />
 
     <!-- Tests -->

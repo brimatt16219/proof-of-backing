@@ -30,6 +30,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
       - name: Restore with locked dependencies
         run: dotnet restore ProofOfBacking.slnx --locked-mode
       - name: Build with warnings as errors
@@ -59,6 +62,10 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Check formatting
         run: forge fmt --check
+      - name: Check that the exported artifacts are current
+        run: |
+          forge build
+          node export-artifacts.mjs --check
       - name: Test on Prague (Solidity P-256 fallback)
         run: forge test
       - name: Test on Osaka (P-256 precompile)

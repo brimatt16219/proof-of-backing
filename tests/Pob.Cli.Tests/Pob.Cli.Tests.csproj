@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <Compile Include="..\Pob.Publisher.Tests\PublisherFixture.cs" Link="PublisherFixture.cs" />
+    <Compile Include="..\Pob.Chain.Tests\AnvilChain.cs" Link="AnvilChain.cs" />
   </ItemGroup>
 
   <ItemGroup>

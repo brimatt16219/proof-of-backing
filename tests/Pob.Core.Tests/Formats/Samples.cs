@@ -21,6 +21,7 @@ internal static class Samples
     {
         [FormatTypes.Program] = b => ProgramConfig.Parse(b).ToCanonicalJson(),
         [FormatTypes.ProgramPublic] = b => ProgramPublic.Parse(b).ToCanonicalJson(),
+        [FormatTypes.ProgramApproval] = b => ProgramApproval.Parse(b).ToCanonicalJson(),
         [FormatTypes.ReconcilingItems] = b => ReconcilingItemsFile.Parse(b).ToCanonicalJson(),
         [FormatTypes.BankAttestation] = b => BankAttestation.Parse(b).ToCanonicalJson(),
         [FormatTypes.Statement] = b => Statement.Parse(b).ToCanonicalJson(),
@@ -57,6 +58,9 @@ internal static class Samples
              "bank":{"bank_id":"example-bank","fbo_accounts":["FBO-001","FBO-002"]},
              "witnesses":[{"witness_id":"w1","jwks":{"keys":[{"kty":"EC","crv":"P-256","x":"{{{X}}}","y":"{{{Y}}}"}]}}],
              "policy":{"warn_floor_bps":9990,"max_reconciling_bps":50}}
+            """,
+        FormatTypes.ProgramApproval => $$"""
+            {"program_id":"acme-pay-checking","bank_id":"{{H}}","poster":"0x{{new string('b', 40)}}","compact":{{Compact}} }
             """,
         FormatTypes.ReconcilingItems => $$"""
             {"program_id":"acme-pay-checking","as_of":"{{AsOf}}","items":[{{Item}}]}

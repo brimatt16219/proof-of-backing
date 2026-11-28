@@ -22,7 +22,7 @@ internal sealed class PublisherFixture : IDisposable
         Bank = new SimulatedBank(
             "example-bank",
             "Example Bank, N.A.",
-            EcdsaSigner.Generate(),
+            BankSigner,
             [
                 new SimulatedAccount(ProgramId, "FBO-001", "USD", new Amount(400000)),
                 new SimulatedAccount(ProgramId, "FBO-002", "USD", new Amount(35000)),
@@ -65,6 +65,8 @@ internal sealed class PublisherFixture : IDisposable
     ];
 
     public string Root { get; }
+
+    public EcdsaSigner BankSigner { get; } = EcdsaSigner.Generate();
 
     public FakeTimeProvider Clock { get; } = new(DayOne.Value.AddHours(2));
 

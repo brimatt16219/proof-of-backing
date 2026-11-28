@@ -416,7 +416,7 @@ Two immutable Solidity contracts, with no owner, no upgrade path, no token and n
 
 **Target chains:** a local Anvil chain for development and tests, and the Base Sepolia testnet for the public demo. Mainnet deployment is out of scope.
 
-**Reorgs:** verifiers treat a statement as final only after the chain's finality signal (finalized block tag on L1, or L1 finality for the L2 batch). Until then the report says `pending_onchain`.
+**Reorgs:** verifiers treat a statement as final only after the chain's finality signal (finalized block tag on L1, or L1 finality for the L2 batch). Until then the report says `pending_onchain`. In practice a statement is final when the registry returns it at the `finalized` block (ADR 0012).
 
 ### Passkey sign-in for the customer proof API
 
@@ -599,12 +599,14 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 | `pob keys generate --name <n> --out <dir>` | Creates a P-256 key pair: private PEM (mode 600) and public JWKS with an RFC 7638 `kid` |
 | `pob program init --id <id> --out program.json` | Writes a commented program config template |
 | `pob publish --program <file> --ledger <csv> --as-of <rfc3339> --attestations <dir or url> --public-out <dir> --proofs-out <dir> --escrow-out <dir> [--reconciling <file>]` | Runs the full daily cycle for one program and day; refuses to overwrite an existing `seq` |
-| `pob chain deploy --rpc <url> --key <file>` | Deploys `BankDirectory` and `PobRegistry` (local Anvil or Base Sepolia only; refuses known mainnet chain ids) |
-| `pob chain register-bank` and `pob chain register-program` | Registers a bank key and a program onchain |
-| `pob chain post --statement <file> --rpc <url> --key <file>` | Posts a statement and its attestations; waits for inclusion and reports the transaction |
+| `pob chain deploy --rpc <url> [--key <file>]` | Deploys `BankDirectory` and `PobRegistry` (local Anvil or Base Sepolia only; refuses known mainnet chain ids) |
+| `pob chain register-bank --rpc <url> --registry <addr> --bank-key <pem> --jwks-url <url> [--key <file>]` | Registers a bank's first key |
+| `pob chain approve-program --rpc <url> --registry <addr> --public-dir <dir or url> --program <id> --poster <addr> --bank-key <pem> --out <file> [--bank-id <hex>]` | Run by the bank: signs its agreement to a program (ADR 0012) |
+| `pob chain register-program --rpc <url> --registry <addr> --program <file> --bank-approval <file> [--key <file>]` | Run by the fintech: creates the program onchain |
+| `pob chain post --statement <file> --fintech-jwks <file> --bank-jwks <file> --rpc <url> --registry <addr> [--key <file>]` | Posts a statement and its attestations; waits for inclusion and reports the transaction |
 | `pob verify statement --statement <file or url> [--bank-jwks ...] [--fintech-jwks ...]` | Checks signatures, compact digests, attestations, reconciliation math and status |
 | `pob verify proof --proof <file> --customer-ref <ref> --public-dir <dir or url> [--rpc <url>]` | Full customer check: proof, statement, and the onchain root (or the file log and witness quorum when no RPC is given) |
-| `pob verify onchain --program <id> --rpc <url> [--from-seq <n>]` | Reads every posted statement, checks it matches the published files, and reports gaps and finality |
+| `pob verify onchain --program <id> --public-dir <dir or url> --rpc <url> --registry <addr> [--from-seq <n>]` | Reads every posted statement, checks it matches the published files, and reports gaps and finality |
 | `pob verify log --public-dir <dir or url> [--from-seq <n>]` | Walks the file log's hash chain and checks every statement and checkpoint |
 | `pob audit --escrow <bundle> --key <pem> --public-dir <dir>` | Auditor mode: decrypts escrow, checks unique accounts, rebuilds the root, recomputes totals |
 | `pob witness cosign ...` | Optional witness mode (section 6) |

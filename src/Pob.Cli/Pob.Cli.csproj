@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Pob.Chain\Pob.Chain.csproj" />
     <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
     <ProjectReference Include="..\Pob.Publisher\Pob.Publisher.csproj" />
     <ProjectReference Include="..\Pob.Verifier\Pob.Verifier.csproj" />

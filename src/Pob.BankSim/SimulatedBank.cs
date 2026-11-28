@@ -1,5 +1,6 @@
 using Pob.Core;
 using Pob.Core.Attestations;
+using Pob.Core.Compact;
 using Pob.Core.Crypto;
 using Pob.Core.Formats;
 using Pob.Core.Keys;
@@ -130,6 +131,32 @@ public sealed class SimulatedBank : IDisposable
                         NewNonce()),
                     _signers[0])),
             ];
+        }
+    }
+
+    /// <summary>Signs the registration of the bank's current key in a bank directory.</summary>
+    public CompactSignature ApproveDirectory(BankRegistrationMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return SignCompact(message.Preimage());
+    }
+
+    /// <summary>Agrees to a program on a chain, when it names exactly the bank's accounts for that program.</summary>
+    /// <exception cref="PobException">With <see cref="ErrorCodes.ChainProgram"/> when the accounts differ.</exception>
+    public CompactSignature ApproveProgram(ProgramRegistrationMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var own = Accounts.Where(a => a.ProgramId == message.ProgramId).Select(a => a.FboAccountId).Order(StringComparer.Ordinal);
+        return own.SequenceEqual(message.FboAccounts.Order(StringComparer.Ordinal), StringComparer.Ordinal)
+            ? SignCompact(message.Preimage())
+            : throw new PobException(ErrorCodes.ChainProgram, "The registration does not name exactly the bank's accounts for the program.");
+    }
+
+    private CompactSignature SignCompact(byte[] preimage)
+    {
+        lock (_lock)
+        {
+            return CompactSignature.Sign(preimage, _signers[0]);
         }
     }
 

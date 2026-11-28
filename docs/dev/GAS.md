@@ -17,5 +17,5 @@ POB_EXPECT_P256_PRECOMPILE=true FOUNDRY_PROFILE=osaka forge test --gas-report
 
 | Contract | Runtime size | Limit |
 | --- | --- | --- |
-| `BankDirectory` | 5,279 bytes | 24,576 bytes |
-| `PobRegistry` | 12,950 bytes | 24,576 bytes |
+| `BankDirectory` | 5,225 bytes | 24,576 bytes |
+| `PobRegistry` | 12,896 bytes | 24,576 bytes |
