@@ -134,6 +134,8 @@ Every hash input starts with an ASCII tag and a zero byte, so a leaf can never b
 4. Combine pairs left to right, level by level. **Inner node:** `hash = SHA256("pob/0.1/node" 0x00 || L.hash || u64be(L.sum) || R.hash || u64be(R.sum))`, `sum = L.sum + R.sum`. Committing to both child sums, not only their total, closes the summation attack on the original Maxwell tree described by Hu, Zhang and Guo.
 5. The root is the pair `(root_hash, root_sum)`. `root_sum` is the program's total customer liabilities.
 
+Details (ADR 0006): padding indexes start at 0 within the padding. An empty ledger gives a tree of padding leaves with a root sum of 0. `lp(as_of)` uses the exact statement text. Balances are from -(2^62 - 1) to 2^62 - 1, and `customer_ref` is not empty. A tree has at most 2^24 leaves. Verifiers reject a `tree_size` that is not a power of two.
+
 ### Inclusion proof verification
 
 Given a proof (section 4) and a statement:

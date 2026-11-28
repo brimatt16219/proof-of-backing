@@ -18,4 +18,7 @@
     <Project Path="tests/Pob.Verifier.Tests/Pob.Verifier.Tests.csproj" />
     <Project Path="tests/Pob.Witness.Tests/Pob.Witness.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Pob.Benchmarks/Pob.Benchmarks.csproj" />
+  </Folder>
 </Solution>

@@ -52,4 +52,31 @@ public static class ErrorCodes
 
     /// <summary>A compact signature does not verify or is not low-s.</summary>
     public const string CompactSignature = "compact.signature";
+
+    /// <summary>A tree parameter, hash length or size is invalid.</summary>
+    public const string TreeFormat = "tree.format";
+
+    /// <summary>A ledger row is malformed.</summary>
+    public const string LedgerFormat = "ledger.format";
+
+    /// <summary>A customer_ref appears more than once.</summary>
+    public const string LedgerDuplicate = "ledger.duplicate";
+
+    /// <summary>A customer_ref is not in the ledger.</summary>
+    public const string LedgerUnknown = "ledger.unknown";
+
+    /// <summary>The proof is not for this customer and program.</summary>
+    public const string ProofAccount = "proof.account";
+
+    /// <summary>The path length does not match the tree size.</summary>
+    public const string ProofPathLength = "proof.path_length";
+
+    /// <summary>The leaf index is outside the tree.</summary>
+    public const string ProofLeafIndex = "proof.leaf_index";
+
+    /// <summary>A sum along the path exceeds 2^62 - 1.</summary>
+    public const string ProofOverflow = "proof.overflow";
+
+    /// <summary>The path does not lead to the committed root hash and sum.</summary>
+    public const string ProofRootMatch = "proof.root_match";
 }

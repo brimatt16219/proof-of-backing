@@ -38,3 +38,5 @@ jobs:
         run: dotnet format ProofOfBacking.slnx --verify-no-changes --no-restore
       - name: Test
         run: dotnet test --solution ProofOfBacking.slnx -c Release --no-build
+      - name: Benchmark the 1,000,000-customer targets
+        run: dotnet run --project tools/Pob.Benchmarks -c Release --no-build
