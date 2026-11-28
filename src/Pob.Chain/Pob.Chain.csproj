@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.Chain</RootNamespace>
+    <Description>Proof of Backing chain client: posts statements to PobRegistry, registers banks and programs, reads events and applies the finality rule.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pob.Chain.Tests" />
+  </ItemGroup>
+
+</Project>

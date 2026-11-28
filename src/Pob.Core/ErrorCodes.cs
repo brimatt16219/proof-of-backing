@@ -43,4 +43,13 @@ public static class ErrorCodes
 
     /// <summary>A JWS signature does not verify.</summary>
     public const string JwsSignature = "jws.signature";
+
+    /// <summary>A compact message or signature is malformed.</summary>
+    public const string CompactFormat = "compact.format";
+
+    /// <summary>A compact digest does not match the fields it covers.</summary>
+    public const string CompactDigest = "compact.digest";
+
+    /// <summary>A compact signature does not verify or is not low-s.</summary>
+    public const string CompactSignature = "compact.signature";
 }

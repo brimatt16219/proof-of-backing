@@ -18,19 +18,24 @@ That is what happened when the Synapse middleware failed in 2024. Partner banks 
 
 1. **The bank signs** its end-of-day balance for each FBO account.
 2. **The fintech commits** to every customer balance in a Merkle sum tree and publishes the root and total, signed.
-3. **Anyone verifies** that the committed total is covered by the bank's signed balance, and each customer verifies that their own balance is inside the commitment, without seeing anyone else's.
-4. **A signed, encrypted copy** of the customer-level ledger goes into escrow every day, so balances can be restored within days if the fintech fails.
+3. **A smart contract verifies** the bank's signature and the coverage math onchain and records the day's root in a public, append-only registry, so every customer sees the same statement.
+4. **Each customer verifies** that their own balance is inside the commitment, after signing in with a passkey, without seeing anyone else's.
+5. **A signed, encrypted copy** of the customer-level ledger goes into escrow every day, so balances can be restored within days if the fintech fails.
 
 ### Goals
 
 - A precise, versioned protocol spec (v0.1) with canonical encodings and test vectors.
-- A .NET 10 reference implementation: core library, publisher CLI, verifier CLI, bank simulator, statement log with witness signatures, and escrow export.
-- A zero-dependency TypeScript verifier that apps can embed, producing identical results to the .NET verifier on the shared test vectors.
-- An end-to-end demo that replays a Synapse-style failure and shows PoB flagging the gap on day one.
+- A .NET 10 reference implementation: core library, publisher CLI, verifier CLI, bank simulator, statement log, and escrow export.
+- **An onchain module:** Solidity contracts (built and tested with Foundry) that verify bank-signed P-256 attestations through the EIP-7951 precompile, check coverage, and record each day's statement root. The chain is the shared log, which replaces independent witnesses.
+- **Passkey sign-in** for the customer proof API (WebAuthn), using the same P-256 curve as the bank attestations.
+- A zero-dependency TypeScript verifier that apps can embed, producing identical results to the .NET verifier on the shared test vectors, and able to read statement roots from the chain.
+- An end-to-end demo that replays a Synapse-style failure and shows PoB flagging the gap on day one, onchain.
 
 ### Non-goals (v0.1)
 
 - No real bank, core banking or BaaS integrations. The bank side is a simulator plus a documented API a real bank could implement.
+- **No mainnet deployment and no real funds.** Contracts run on a local Anvil chain and the Base Sepolia testnet only.
+- No tokens, no custody of crypto assets, no stablecoin issuance. The chain is used only as a public verifier and log.
 - No zero-knowledge proofs. Range and completeness guarantees rely on auditor mode and customer checks; zk proofs are a later version.
 - No production key management. Keys sit behind an interface; the reference uses local PEM files.
 - No claim of legal or regulatory compliance. PoB produces evidence; it is not legal advice or an audit opinion.
@@ -61,13 +66,14 @@ That is what happened when the Synapse middleware failed in 2024. Partner banks 
 One **program** is one fintech's set of customer balances at one partner bank (one or more FBO accounts). Each business day, for each program:
 
 1. **Cutoff.** At the program's end-of-day cutoff time `T` (an RFC 3339 timestamp with offset), the fintech freezes its sub-ledger snapshot and the bank freezes its FBO ledger balances.
-2. **Bank attestation.** The bank signs one attestation per FBO account with its ES256 key and serves it at its attestation endpoint. Its public keys are published as a JWKS.
+2. **Bank attestation.** The bank signs one attestation per FBO account with its P-256 key (a JWS for offchain use plus a compact signature for the contract) and serves it at its attestation endpoint. Its public keys are published as a JWKS and registered in the onchain registry.
 3. **Tree.** The publisher builds a Merkle sum tree over every customer's positive balance at `T` (section 3). Overdrawn customers are reported separately as an aggregate receivable, never as negative leaves.
 4. **Reconciliation.** The publisher compares the tree total with the sum of bank-attested balances, applies only disclosed reconciling items, and computes a status (section 5).
-5. **Statement.** The publisher signs a daily statement holding the root, total, attestations, reconciliation and status (section 4), and appends it to the program's statement log (section 6).
-6. **Proofs.** The publisher emits one inclusion proof per customer. The app delivers each proof only to its owner.
-7. **Escrow.** The publisher exports the full customer-level ledger, encrypts it to the escrow agent's key, signs it, and delivers it (section 7).
-8. **Checks.** Witnesses verify and co-sign the new log checkpoint. Verifiers recompute coverage. Customers verify their own proofs whenever they open the app.
+5. **Statement.** The publisher signs a daily statement holding the root, total, attestations, reconciliation and status (section 4) and appends it to the program's statement log (section 6).
+6. **Onchain posting.** The publisher submits the statement's compact fields and the bank's compact signatures to the `PobRegistry` contract, which verifies the bank signatures with the P-256 precompile, recomputes coverage and emits a `StatementPosted` event (section 6).
+7. **Proofs.** The publisher emits one inclusion proof per customer. The app delivers each proof only to its owner, after a passkey sign-in.
+8. **Escrow.** The publisher exports the full customer-level ledger, encrypts it to the escrow agent's key, signs it, and delivers it (section 7).
+9. **Checks.** Verifiers recompute coverage from files or straight from the chain. Customers verify their own proofs against the onchain root whenever they open the app.
 
 Every artifact is a plain file (JSON or JWS text), so the whole cycle runs offline and can be replayed from disk.
 
@@ -107,6 +113,8 @@ Every hash input starts with an ASCII tag and a zero byte, so a leaf can never b
 | `pob/0.1/leaf` | Customer leaf |
 | `pob/0.1/pad` | Padding leaf |
 | `pob/0.1/node` | Inner node |
+| `pob/0.1/attest` | Compact attestation digest (section 6) |
+| `pob/0.1/stmt` | Compact statement digest (section 6) |
 
 `lp(x)` below means a 4-byte big-endian length followed by the bytes of `x`.
 
@@ -318,9 +326,9 @@ Real programs always have timing differences (ACH and card settlement), so a str
 | FAIL | "Not fully backed as of Nov 25: shortfall of $X. See details." |
 | INVALID | "Could not verify today's proof." |
 
-## 6. Statement log and witnesses
+## 6. Statement log, onchain registry and passkeys
 
-A proof only means something if everyone sees the same statement. Without a shared log, a fintech could hand each customer a different root that happens to include them. PoB prevents this with an append-only, hash-chained log per program plus independent witnesses who co-sign it.
+A proof only means something if everyone sees the same statement. Without a shared log, a fintech could hand each customer a different root that happens to include them. PoB keeps a hash-chained file log (below) for offline use, and makes the **onchain registry** the authoritative public log: once a statement root is accepted by the `PobRegistry` contract, it cannot be changed or shown differently to different people. Witness co-signatures (below) remain as an optional mode for deployments that cannot use a chain.
 
 ### Log entry (JSON, public)
 
@@ -363,6 +371,39 @@ The entire public side is static files, so it can be hosted on any static host, 
 ```
 
 Per-customer inclusion proofs are **never** placed here. The fintech delivers each proof only to its owner, through the app's authenticated API.
+
+### Compact signed messages (for contracts)
+
+Contracts cannot cheaply parse JSON, so every bank attestation and every statement also carries a **compact signature** over a fixed binary layout, in addition to its JWS. Both verifiers check the JWS, the compact signature, and that the compact fields equal the JSON fields.
+
+- `program_key = SHA256(lp(program_id))`, `fbo_key = SHA256(lp(fbo_account_id))`, `as_of_unix` = the cutoff as Unix seconds.
+- **Attestation digest:** `SHA256("pob/0.1/attest" 0x00 || program_key || fbo_key || u64be(as_of_unix) || u64be(ledger_balance) || SHA256(nonce))`.
+- **Statement digest:** `SHA256("pob/0.1/stmt" 0x00 || program_key || u64be(seq) || u64be(as_of_unix) || root_hash || u64be(root_sum) || u64be(tree_size) || u64be(attested_cash) || u64be(adds_total) || u64be(subtracts_total) || u64be(receivables) || u8(status) || prev_statement_digest)`, where status is 1 PASS, 2 WARN, 3 FAIL.
+- Signatures are raw P-256 `(r, s)` over the digest, encoded in JSON as `compact: { "digest": "<hex>", "r": "<hex>", "s": "<hex>" }`. Contracts key everything on digests, never on signature bytes, so ECDSA signature malleability has no effect.
+- Details (ADR 0005): the digest is the ECDSA message hash and is not hashed again. Signatures must be low-s (`s <= n/2`); every verifier rejects high-s, as the contract library does. `nonce` is exactly 16 lowercase hex characters and is hashed as UTF-8 text. `as_of` has whole seconds only. The first statement uses 32 zero bytes as `prev_statement_digest`. `program_key` and `fbo_key` are the only hash inputs without a domain tag, apart from `SHA256(nonce)`; their first byte can never match a tag.
+
+### Onchain registry (`PobRegistry` and `BankDirectory`)
+
+Two immutable Solidity contracts, with no owner, no upgrade path, no token and no payable functions:
+
+| Contract and function | What it does |
+| --- | --- |
+| `BankDirectory.registerBank(bankId, key, jwksUrlHash, sig)` | A bank registers its P-256 public key; `sig` is the key signing its own registration, so nobody else can register a bank's key. `jwksUrlHash` lets verifiers cross-check the key against the bank's published JWKS |
+| `BankDirectory.rotateKey(bankId, newKey, sigByOldKey)` | Key rotation, signed by the current key; old keys stay valid for statements already posted |
+| `PobRegistry.registerProgram(programKey, fintechKey, bankId, fboKeys, policy)` | Creates a program once; the caller becomes its poster. The bank's key must already be in `BankDirectory` |
+| `PobRegistry.postStatement(stmt, attestations, fintechSig)` | Verifies the fintech signature and every bank attestation with the P-256 precompile; checks `seq` is exactly one more than the last, `as_of` increases, `prev_statement_digest` links, every declared FBO account is attested exactly once with the same `as_of`; recomputes attested cash, adjusted cash, coverage basis points and status under the program's policy; rejects the post if any value differs; stores the digest, root and status; emits `StatementPosted(programKey, seq, asOf, rootHash, rootSum, coverageBps, status)` |
+| `PobRegistry.latest(programKey)` and `statement(programKey, seq)` | Read the latest or any past accepted statement |
+| `PobRegistry.verifyInclusion(programKey, seq, leafHash, leafSum, index, path)` | View function that folds a Merkle sum path against the stored root, for apps that prefer an onchain check |
+
+**Signature verification:** use the P-256 precompile at address `0x100` through OpenZeppelin Contracts' `P256` library. On Ethereum mainnet the precompile is EIP-7951 (Final, activated in the Fusaka upgrade, 6,900 gas per check; failure returns empty output rather than reverting). Base and other OP Stack chains expose the same interface at the same address. The library's Solidity fallback keeps tests working on chains without the precompile.
+
+**Target chains:** a local Anvil chain for development and tests, and the Base Sepolia testnet for the public demo. Mainnet deployment is out of scope.
+
+**Reorgs:** verifiers treat a statement as final only after the chain's finality signal (finalized block tag on L1, or L1 finality for the L2 batch). Until then the report says `pending_onchain`.
+
+### Passkey sign-in for the customer proof API
+
+The reference fintech demo app (an ASP.NET Core minimal API plus a small web page) lets customers register and sign in with passkeys (WebAuthn) using Fido2NetLib on the server and SimpleWebAuthn in the browser. After sign-in the page fetches the customer's own inclusion proof, reads the statement root from the chain, and verifies everything in the browser with `pob-verify`. No passwords are stored, and the proof endpoint never serves a proof to anyone but its owner. Passkeys use the same P-256 curve as the bank and fintech keys, which the docs site explains as a single chain of trust from the bank's HSM to the customer's device.
 
 ## 7. Ledger escrow
 
@@ -424,6 +465,17 @@ The FDIC's 2024 proposal (12 CFR Part 375) would require a standardized pipe-del
 - **Information leakage from sibling subtree totals.** Coarse only; balance splitting and zero-knowledge proofs are future work.
 - **Intraday problems.** PoB is end-of-day. A shortfall that appears and is repaired within one day is not visible.
 
+### Onchain-specific threats
+
+| Threat | Mitigation |
+| --- | --- |
+| Contract bug accepts a bad statement | Contracts are small and immutable; Foundry unit, fuzz and invariant tests; differential tests against the .NET verifier on every vector; Slither static analysis in CI |
+| Fintech registers a fake bank key | Bank keys come only from `BankDirectory`, where a key must sign its own registration; verifiers also check the key against the bank's JWKS URL |
+| Fintech simply stops posting | A missing day is itself public evidence; verifiers report WARN after one missed business day and FAIL after three |
+| Chain reorganization or censorship | Finality rule in section 6; the file log and optional witnesses keep working if the chain is unavailable |
+| Signature malleability or replay across programs | Contracts key on digests that bind program, sequence and date; `seq` must increase by exactly one |
+| Leaking customer data onchain | Only roots, totals and statuses are posted, the same as the public statement; no customer data ever goes onchain |
+
 ### Data protection rules
 
 - No customer identifier, name, account number or balance other than the requesting customer's own appears in any public file.
@@ -437,10 +489,14 @@ The FDIC's 2024 proposal (12 CFR Part 375) would require a standardized pipe-del
 
 | Area | Choice |
 | --- | --- |
-| Core, CLI, simulators | .NET 10, C# (latest), nullable enabled, warnings as errors |
+| Core, CLI, simulators | .NET 10 (LTS), C# (latest), nullable enabled, warnings as errors |
 | Crypto | `System.Security.Cryptography` only (SHA-256, HMAC, ECDsa P-256, ECDiffieHellman, HKDF, AesGcm) |
 | CLI parsing | System.CommandLine |
-| Bank simulator | ASP.NET Core minimal API |
+| Bank simulator and demo app | ASP.NET Core minimal APIs |
+| Smart contracts | Solidity (current stable 0.8.x), Foundry (forge, anvil, cast), OpenZeppelin Contracts 5.x (`P256`), Slither in CI |
+| Chain access from .NET | Nethereum (posting statements, reading events) |
+| Chain access from TypeScript | viem, in a separate `pob-verify-chain` package so the core verifier stays dependency-free |
+| Passkeys | Fido2NetLib (server) and SimpleWebAuthn (browser) |
 | .NET tests | xUnit plus FsCheck property tests |
 | Embeddable verifier | TypeScript (strict), ES modules, zero runtime dependencies, WebCrypto and BigInt only; runs in browsers and Node 22+ |
 | JS tests | `node:test` |
@@ -452,13 +508,17 @@ The FDIC's 2024 proposal (12 CFR Part 375) would require a standardized pipe-del
 
 | Project | Responsibility |
 | --- | --- |
-| `Pob.Core` | Amounts, canonical JSON (RFC 8785), domain-separated hashing, Merkle sum tree, proofs, JWS and JWKS, data models, reconciliation math, log hashing, escrow crypto |
+| `Pob.Core` | Amounts, canonical JSON (RFC 8785), domain-separated hashing, Merkle sum tree, proofs, JWS and JWKS, compact digests, data models, reconciliation math, log hashing, escrow crypto |
 | `Pob.Publisher` | Reads program config, ledger CSV and reconciling items; fetches or loads attestations; builds tree, statement, proofs, log entry, checkpoint and escrow; writes the public file layout |
-| `Pob.Verifier` | Verifies statements, proofs, logs and witness quorums; auditor mode over a full escrow or leaf file; emits verification reports |
-| `Pob.Witness` | Keeps per-program witness state; co-signs checkpoints; writes fork evidence |
+| `Pob.Chain` | Posts statements to `PobRegistry`, registers programs and banks, reads `StatementPosted` events, applies the finality rule |
+| `Pob.Verifier` | Verifies statements, proofs, logs, witness quorums and onchain state; auditor mode over a full escrow or leaf file; emits verification reports |
+| `Pob.Witness` | Optional witness mode: keeps per-program witness state, co-signs checkpoints, writes fork evidence |
 | `Pob.Cli` | The `pob` .NET global tool wrapping all of the above |
-| `Pob.BankSim` | Simulated partner bank: holds FBO balances, signs attestations, serves JWKS, supports fault injection for demos |
+| `Pob.BankSim` | Simulated partner bank: holds FBO balances, signs attestations (JWS and compact), serves JWKS, registers in `BankDirectory`, supports fault injection |
+| `Pob.DemoApp` | Sample fintech app: passkey sign-in, per-customer proof endpoint, browser verification page |
+| `contracts/` | `BankDirectory.sol`, `PobRegistry.sol`, `MerkleSum.sol`, Foundry tests and deploy scripts |
 | `js/pob-verify` | Customer-side verifier for apps and the docs playground; identical results to `Pob.Verifier` on all test vectors |
+| `js/pob-verify-chain` | Reads statement roots and events from the chain with viem and feeds them to `pob-verify` |
 | `docs/` | Documentation website with an in-browser verification playground |
 
 ### Repository layout
@@ -468,29 +528,24 @@ proof-of-backing/
   spec/
     SPEC.md                    # this document
     schemas/                   # JSON Schemas for every format
-    test-vectors/              # shared vectors used by .NET and TS tests
+    test-vectors/              # shared vectors used by .NET, TS and Solidity tests
   src/
-    Pob.Core/
-    Pob.Publisher/
-    Pob.Verifier/
-    Pob.Witness/
-    Pob.Cli/
-    Pob.BankSim/
+    Pob.Core/  Pob.Publisher/  Pob.Chain/  Pob.Verifier/
+    Pob.Witness/  Pob.Cli/  Pob.BankSim/  Pob.DemoApp/
   tests/
-    Pob.Core.Tests/
-    Pob.Publisher.Tests/
-    Pob.Verifier.Tests/
-    Pob.Witness.Tests/
-    Pob.Cli.Tests/
+    Pob.Core.Tests/  Pob.Publisher.Tests/  Pob.Chain.Tests/
+    Pob.Verifier.Tests/  Pob.Witness.Tests/  Pob.Cli.Tests/
     Pob.EndToEnd.Tests/
-  js/pob-verify/
-    src/  test/  package.json  tsconfig.json
+  contracts/
+    src/  test/  script/  foundry.toml
+  js/
+    pob-verify/  pob-verify-chain/
   demo/
-    scenarios/                 # healthy, synapse-drift, omission, split-view, stale
+    scenarios/                 # healthy, synapse-drift, omission, split-view, stale, ...
     run-demo.ps1  run-demo.sh
   docs/                        # documentation website source
   .github/workflows/
-    ci.yml                     # build, test, format, vector parity
+    ci.yml                     # .NET, Foundry, Slither, TS, vector parity
     docs.yml                   # build site and deploy to GitHub Pages
     release.yml                # pack artifacts; publishing stays manual
   Directory.Build.props  Directory.Packages.props  global.json
@@ -504,14 +559,14 @@ Published at `https://<owner>.github.io/proof-of-backing/` from the `docs/` fold
 
 | Section | Pages |
 | --- | --- |
-| Home | What PoB is in one paragraph, the Synapse story in three sentences, the daily-cycle diagram, links to quickstart and playground |
-| Getting started | Install the `pob` tool from a local build; run the healthy demo in five minutes; read a verification report |
-| Concepts | Programs and FBO accounts; the Merkle sum tree; reconciliation and statuses; statement log and witnesses; ledger escrow |
-| Guides | For fintechs: publish daily. For banks: implement the attestation endpoint and JWKS. For app developers: embed `pob-verify` and show results. For auditors and witnesses: run checks, co-sign, read fork evidence |
-| Reference | Protocol spec (from `spec/SPEC.md`), JSON Schemas, CLI reference generated from `pob --help`, check catalog, exit codes, test vectors |
-| Playground | Paste or load a statement, checkpoint and inclusion proof; verify fully in the browser with `pob-verify`; nothing is uploaded |
-| Demo | The Synapse-style replay: a day-by-day table of coverage and status, with links to that day's real artifacts generated at build time |
-| Security | Threat model, what PoB does not catch, detection-probability math, how to report a vulnerability |
+| Home | What PoB is in one paragraph, the Synapse story in three sentences, the daily-cycle diagram, links to quickstart, playground and the live testnet registry |
+| Getting started | Install the `pob` tool from a local build; run the healthy demo on a local Anvil chain in five minutes; read a verification report |
+| Concepts | Programs and FBO accounts; the Merkle sum tree; reconciliation and statuses; the onchain registry and why the chain replaces witnesses; P-256 from bank HSM to passkey; ledger escrow |
+| Guides | For fintechs: publish and post daily. For banks: implement the attestation endpoint, JWKS and directory registration. For app developers: embed `pob-verify`, add passkey sign-in, read roots from the chain. For auditors: run checks and auditor mode |
+| Reference | Protocol spec (from `spec/SPEC.md`), JSON Schemas, contract API and events (generated from NatSpec), CLI reference generated from `pob --help`, check catalog, exit codes, test vectors |
+| Playground | Load a statement and inclusion proof (or fetch the root from the testnet); verify fully in the browser; nothing is uploaded |
+| Demo | The Synapse-style replay: a day-by-day table of coverage and status, with links to that day's artifacts and its testnet transaction |
+| Security | Threat model, onchain threats, what PoB does not catch, detection-probability math, how to report a vulnerability |
 | Project | FAQ, roadmap, changelog, license, contributing |
 
 The docs build must generate the demo artifacts and the CLI reference from the code, so the site can never drift from the implementation. It must meet WCAG 2.2 AA (headings, contrast, keyboard use, labelled form fields in the playground) and work at phone width.
@@ -525,14 +580,18 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 | `pob keys generate --name <n> --out <dir>` | Creates a P-256 key pair: private PEM (mode 600) and public JWKS with an RFC 7638 `kid` |
 | `pob program init --id <id> --out program.json` | Writes a commented program config template |
 | `pob publish --program <file> --ledger <csv> --as-of <rfc3339> --attestations <dir or url> --public-out <dir> --proofs-out <dir> --escrow-out <dir> [--reconciling <file>]` | Runs the full daily cycle for one program and day; refuses to overwrite an existing `seq` |
-| `pob verify statement --statement <file or url> [--bank-jwks ...] [--fintech-jwks ...]` | Checks signatures, attestations, reconciliation math and status |
-| `pob verify proof --proof <file> --customer-ref <ref> --public-dir <dir or url> [--quorum <n>]` | Full customer check: proof, statement, checkpoint, witness quorum |
-| `pob verify log --public-dir <dir or url> [--from-seq <n>]` | Walks the hash chain and checks every statement and checkpoint |
+| `pob chain deploy --rpc <url> --key <file>` | Deploys `BankDirectory` and `PobRegistry` (local Anvil or Base Sepolia only; refuses known mainnet chain ids) |
+| `pob chain register-bank` and `pob chain register-program` | Registers a bank key and a program onchain |
+| `pob chain post --statement <file> --rpc <url> --key <file>` | Posts a statement and its attestations; waits for inclusion and reports the transaction |
+| `pob verify statement --statement <file or url> [--bank-jwks ...] [--fintech-jwks ...]` | Checks signatures, compact digests, attestations, reconciliation math and status |
+| `pob verify proof --proof <file> --customer-ref <ref> --public-dir <dir or url> [--rpc <url>]` | Full customer check: proof, statement, and the onchain root (or the file log and witness quorum when no RPC is given) |
+| `pob verify onchain --program <id> --rpc <url> [--from-seq <n>]` | Reads every posted statement, checks it matches the published files, and reports gaps and finality |
+| `pob verify log --public-dir <dir or url> [--from-seq <n>]` | Walks the file log's hash chain and checks every statement and checkpoint |
 | `pob audit --escrow <bundle> --key <pem> --public-dir <dir>` | Auditor mode: decrypts escrow, checks unique accounts, rebuilds the root, recomputes totals |
-| `pob witness cosign --public-dir <dir> --state <file> --key <pem> --id <witness_id>` | Verifies chain extension and writes a co-signature or fork evidence |
+| `pob witness cosign ...` | Optional witness mode (section 6) |
 | `pob escrow open --bundle <file> --key <pem> --public-dir <dir> --out <dir>` | Decrypts and runs the recovery check |
-| `pob bank-sim serve --state <file> --port <n>` | Starts the simulated bank (also runnable as `Pob.BankSim`) |
-| `pob demo run --scenario <name> --days <n> --out <dir>` | Generates a full multi-day scenario with the bank simulator, publisher, witnesses and verifier |
+| `pob bank-sim serve --state <file> --port <n>` | Starts the simulated bank |
+| `pob demo run --scenario <name> --days <n> --out <dir> [--rpc <url>]` | Generates a full multi-day scenario, posting to a local Anvil chain by default |
 | `pob vectors generate --out <dir>` and `pob vectors check --dir <dir>` | Creates and checks the shared, deterministic test vectors |
 
 Global options: `--json` (machine-readable output), `--quiet`, `--no-color`. Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 INVALID, 64 usage error, 70 internal error. Every command works fully offline when given files instead of URLs.
@@ -604,6 +663,16 @@ ECDSA signatures are randomized, so vectors are generated once with fixed keys s
 
 All scenarios are seeded and deterministic (apart from signature bytes), run in under two minutes each, and produce the artifacts the docs site's Demo page publishes.
 
+### Contract tests (Foundry)
+
+- Unit tests for every function and revert path in `BankDirectory`, `PobRegistry` and `MerkleSum`.
+- Fuzz tests: random statements and attestations; any single-field change must make `postStatement` revert.
+- Invariant tests: `seq` only increases by one, stored roots never change, and stored status always equals the status recomputed from stored totals.
+- Differential tests: every shared test vector is posted to a local Anvil chain and the contract's accept or reject decision must match the .NET verifier's.
+- Precompile tests on a chain with the P-256 precompile (Anvil with the Osaka hardfork) and on one without it (fallback path).
+- Gas report (`forge test --gas-report`) recorded in the final report; Slither runs in CI with no high-severity findings.
+- The demo scenarios post to Anvil, so `synapse-drift` produces an onchain FAIL on day 10 and `split-view` is rejected by the contract.
+
 ### Non-functional tests
 
 - 1,000,000-customer tree: build in under 30 seconds and verify one proof in under one second in both verifiers (record the machine in the report).
@@ -615,14 +684,15 @@ All scenarios are seeded and deterministic (apart from signature bytes), run in 
 ### Hard constraints (never break these)
 
 1. **No git remote operations and no publishing.** Do not push, tag, create releases, publish to NuGet or npm, or enable GitHub Pages. Write the workflows; the owner runs them. Local commits are allowed only if the owner asks.
-2. **Employer separation.** Use only public sources. No code, data, product names, internal terms or knowledge from the owner's employer or any financial institution. Sample names are fictional ("Acme Pay", "Example Bank, N.A.").
-3. **No real personal or financial data.** All ledgers are generated. No real account numbers, routing numbers, names or SSNs anywhere, including tests and docs.
-4. **No third-party crypto.** Only `System.Security.Cryptography` in .NET and WebCrypto in TypeScript. No hand-rolled primitives beyond the spec's composition of standard ones.
-5. **Offline by default.** No network calls except to URLs the user passes explicitly and the local bank simulator. No telemetry.
-6. **Determinism.** Same inputs and keys produce the same trees, proofs, reports and file layouts (signature bytes excepted). Time is always injected (`TimeProvider` in .NET, a `now` argument in TypeScript).
-7. **Spec is the source of truth.** If code and spec disagree, fix the code. If the spec is wrong or ambiguous, write the decision in `docs/decisions/` (ADR format) and update the spec text in `spec/SPEC.md` in the same change.
-8. **No shortcuts.** No `TODO` stubs in shipped paths, no skipped or ignored tests, no catching and swallowing exceptions, no weakening a check to make a test pass.
-9. **Writing style.** No em dashes in any documentation, comments or CLI text. Plain language; short sentences.
+2. **No mainnet, no real funds.** Contracts run only on local Anvil and Base Sepolia. `pob chain deploy` must refuse known mainnet chain ids. Never handle real private keys with funds; testnet keys come from environment variables and are never committed.
+3. **Employer separation.** Use only public sources. No code, data, product names, internal terms or knowledge from the owner's employer or any financial institution. Sample names are fictional ("Acme Pay", "Example Bank, N.A.").
+4. **No real personal or financial data.** All ledgers are generated. No real account numbers, routing numbers, names or SSNs anywhere, including tests and docs.
+5. **No third-party crypto in the protocol core.** Only `System.Security.Cryptography` in .NET and WebCrypto in TypeScript. In Solidity, signature checks go through the P-256 precompile via OpenZeppelin's audited `P256` library. No hand-rolled primitives beyond the spec's composition of standard ones.
+6. **Offline by default.** No network calls except to URLs and RPC endpoints the user passes explicitly and the local simulators. No telemetry.
+7. **Determinism.** Same inputs and keys produce the same trees, proofs, reports and file layouts (signature bytes excepted). Time is always injected (`TimeProvider` in .NET, a `now` argument in TypeScript).
+8. **Spec is the source of truth.** If code and spec disagree, fix the code. If the spec is wrong or ambiguous, write the decision in `docs/decisions/` (ADR format) and update the spec text in `spec/SPEC.md` in the same change.
+9. **No shortcuts.** No `TODO` stubs in shipped paths, no skipped or ignored tests, no catching and swallowing exceptions, no weakening a check to make a test pass.
+10. **Writing style.** No em dashes in any documentation, comments or CLI text. Plain language; short sentences.
 
 ### Code standards
 
@@ -645,31 +715,35 @@ Work through the phases in order. Each phase ends with a green `dotnet build`, `
 
 | Phase | Deliverable | Done when |
 | --- | --- | --- |
-| 0. Scaffold | Solution, projects, `Directory.*.props`, `global.json`, CI skeleton, `CLAUDE.md`, `docs/dev/PROGRESS.md` | Empty solution builds and an empty test runs in CI config |
-| 1. Primitives | Amounts, canonical JSON, tagged hashing, HMAC, JWS ES256 sign and verify, JWKS and thumbprints | All RFC known-answer tests pass |
+| 0. Scaffold | Solution, projects, Foundry project, `Directory.*.props`, `global.json`, CI skeleton, `CLAUDE.md`, `docs/dev/PROGRESS.md` | Empty solution and empty Foundry project build; an empty test runs in CI config |
+| 1. Primitives | Amounts, canonical JSON, tagged hashing, HMAC, JWS ES256, JWKS and thumbprints, compact digests | All RFC known-answer tests pass |
 | 2. Tree | Merkle sum tree, padding tiers, ordering, proof generation and verification | Property tests pass; 1M-leaf benchmark recorded |
 | 3. Formats | Models, strict parsing, JSON Schemas, reconciliation math and statuses, check catalog | Schema and reconciliation tests pass |
-| 4. Publisher and bank | `Pob.Publisher`, `Pob.BankSim` with fault injection, `pob publish` | One-day publish produces the full public and private layout |
-| 5. Log and witnesses | Log entries, checkpoints, co-signatures, witness state, fork evidence | Split-view test produces fork evidence |
-| 6. Escrow | Envelope encryption, `pob escrow open`, recovery check | Recovered root matches the statement |
-| 7. Verifier and CLI | `Pob.Verifier`, auditor mode, every `pob` command, exit codes, `--json` | CLI tests cover every command and exit code |
-| 8. TypeScript verifier | `js/pob-verify` with the same checks; full vector suite | .NET and TypeScript reports match on every vector |
-| 9. Demos | All seven scenarios, deterministic seeds, performance report | Each scenario's expected result is asserted in `Pob.EndToEnd.Tests` |
-| 10. Docs site | Every page in section 9, playground, generated CLI reference and demo data, `docs.yml` for GitHub Pages | Site builds locally with the correct base path, link check and accessibility scan pass |
-| 11. Hardening | Review pass against sections 3, 8 and 12; README, SECURITY, CHANGELOG; final report | Definition of done below is fully met |
+| 4. Publisher and bank | `Pob.Publisher`, `Pob.BankSim` with fault injection, `pob publish` | One-day publish produces the full public and private layout, including compact signatures |
+| 5. Contracts | `BankDirectory`, `PobRegistry`, `MerkleSum`, Foundry unit, fuzz, invariant and differential tests, deploy scripts | All contract tests pass; Slither clean of high findings; gas report recorded |
+| 6. Chain integration | `Pob.Chain`, `pob chain` commands, `pob verify onchain`, finality rule | A one-day publish is posted to Anvil and read back by the verifier |
+| 7. Log, witnesses, escrow | File log, optional witness mode, envelope encryption, `pob escrow open` | Recovered root matches the onchain root |
+| 8. Verifier and CLI | `Pob.Verifier`, auditor mode, every `pob` command, exit codes, `--json` | CLI tests cover every command and exit code |
+| 9. TypeScript | `js/pob-verify` and `js/pob-verify-chain`; full vector suite | .NET and TypeScript reports match on every vector |
+| 10. Demo app and passkeys | `Pob.DemoApp` with passkey sign-in and browser verification | End-to-end test signs in with a virtual authenticator and verifies a proof against the Anvil root |
+| 11. Demos | All scenarios on Anvil, deterministic seeds, performance report | Each scenario's expected result is asserted in `Pob.EndToEnd.Tests` |
+| 12. Docs site | Every page in section 9, playground, generated CLI and contract reference, demo data, `docs.yml` | Site builds locally with the correct base path; link check and accessibility scan pass |
+| 13. Hardening | Review against sections 3, 6, 8 and 12; README, SECURITY, CHANGELOG; final report | Definition of done below is fully met |
 
 ### Definition of done
 
 - Every command in section 10 works and is covered by tests.
 - Every check in the catalog has a passing and a failing test case.
-- All shared test vectors pass in both verifiers with identical canonical reports.
-- All seven demo scenarios produce their expected results.
+- All shared test vectors pass in the .NET verifier, the TypeScript verifier and the contract, with matching decisions.
+- All demo scenarios produce their expected results on a local Anvil chain.
+- Foundry tests, fuzz and invariant suites pass; Slither reports no high-severity findings; a gas report is recorded.
+- The passkey demo works end to end with a virtual authenticator in an automated browser test.
 - Coverage targets in section 11 are met; no skipped tests; zero build warnings.
-- `dotnet format --verify-no-changes` passes; TypeScript `tsc --noEmit` passes.
+- `dotnet format --verify-no-changes`, `forge fmt --check` and TypeScript `tsc --noEmit` pass.
 - The docs site builds and would deploy with `docs.yml` once Pages is enabled; the playground verifies the demo artifacts in a browser.
 - `spec/SPEC.md` matches the implementation; every deviation has an ADR.
-- No hard constraint in section 12 is broken (search the repo for real-looking account numbers, em dashes and `TODO`).
-- A final report in `docs/dev/FINAL-REPORT.md` lists what was built, test and coverage numbers, benchmark results, ADRs, known limits and the owner's remaining tasks.
+- No hard constraint in section 12 is broken (search the repo for real-looking account numbers, private keys, em dashes and `TODO`).
+- A final report in `docs/dev/FINAL-REPORT.md` lists what was built, test and coverage numbers, gas and benchmark results, ADRs, known limits and the owner's remaining tasks.
 
 ## 14. Open questions, owner tasks and future work
 
@@ -677,11 +751,12 @@ Work through the phases in order. Each phase ends with a green `dotnet build`, `
 
 | ID | Task |
 | --- | --- |
-| T-01 | Name check: confirm "Proof of Backing", the `pob` tool name and the `pob-verify` package name are free on GitHub, NuGet and npm; pick alternatives if not |
+| T-01 | Name check: confirm "Proof of Backing", the `pob` tool name and the `pob-verify` package names are free on GitHub, NuGet and npm; pick alternatives if not |
 | T-02 | Employer clearance: confirm with the owner's employer that this side project is allowed (see ADR 0001) |
 | T-03 | Create the GitHub repository, enable GitHub Pages with the "GitHub Actions" source, and replace `<owner>` in docs and README |
 | T-04 | Fill in the security contact in `SECURITY.md` |
-| T-05 | Decide whether to publish the NuGet tool and npm package, and under which names |
+| T-05 | Decide whether to publish the NuGet tool and npm packages, and under which names |
+| T-06 | Create a fresh testnet-only wallet, get Base Sepolia test ETH from a faucet and an RPC endpoint, then run `pob chain deploy` and post the demo so the docs site can link real testnet transactions |
 
 ### Facts to verify (the build should note its findings in ADRs)
 
@@ -706,18 +781,19 @@ Work through the phases in order. Each phase ends with a green `dotnet build`, `
 Paste the following as the first message:
 
 ```text
-You are building Proof of Backing (PoB) v0.1 from scratch in this repository, in one session, to production quality.
+You are building Proof of Backing (PoB) v0.1, including its onchain module, from scratch in this repository, in one session, to production quality.
 
 1. SOURCE OF TRUTH
 - spec/SPEC.md is the complete specification. Read all of it before writing code. Follow it exactly.
 - If the spec is silent or ambiguous, choose the safest reasonable option, record it as an ADR in docs/decisions/ (NNNN-title.md), and update spec/SPEC.md in the same change.
-- Never contradict section 3 (cryptography) or section 12 (hard constraints).
+- Never contradict section 3 (cryptography), section 6 (compact messages and contracts) or section 12 (hard constraints).
 
 2. HARD CONSTRAINTS (from section 12, repeated so they are never missed)
 - No git push, tags, releases, package publishing, or enabling GitHub Pages. Write workflows only.
+- No mainnet and no real funds. Contracts run on local Anvil and Base Sepolia only; deploy commands refuse mainnet chain ids. Never commit keys.
 - Public sources only. No employer or financial-institution code, data, names or internal knowledge. Fictional sample names only.
 - No real personal or financial data anywhere. All ledgers are generated.
-- Crypto from System.Security.Cryptography and WebCrypto only. No third-party crypto packages.
+- Protocol crypto from System.Security.Cryptography and WebCrypto only; Solidity signature checks through the P-256 precompile via OpenZeppelin P256.
 - Offline by default; no telemetry. Time is always injected.
 - Deterministic outputs (signature bytes excepted).
 - No TODO stubs, skipped tests, swallowed exceptions, or weakened checks.
@@ -725,39 +801,41 @@ You are building Proof of Backing (PoB) v0.1 from scratch in this repository, in
 
 3. HOW TO WORK
 - Create docs/dev/PROGRESS.md first. Keep it current: phase, what is done, what is next, open decisions. Resume from it if interrupted.
-- Follow the phases in section 13 in order. End every phase with dotnet build, dotnet test (and npm test from phase 8) all green before moving on.
+- Follow the phases in section 13 in order. End every phase with dotnet build, dotnet test, forge test (from phase 5) and npm test (from phase 9) all green before moving on.
 - Write tests first for every primitive in sections 3 to 7, using the RFC known-answer tests listed in section 11.
-- Use subagents for independent work where it helps (for example the TypeScript verifier and the docs site), but keep one integrated, consistent codebase.
-- Prefer small, readable types. Public APIs get XML doc comments. Error codes match the check catalog.
+- Verify current stable versions of Foundry, OpenZeppelin Contracts, Nethereum, viem, Fido2NetLib and SimpleWebAuthn before adding them, and pin them.
+- Use subagents for independent work where it helps (for example contracts, the TypeScript packages and the docs site), but keep one integrated, consistent codebase.
+- Prefer small, readable types. Public APIs get XML doc comments; contracts get NatSpec. Error codes match the check catalog.
 
-4. WHAT TO BUILD (sections 9 and 10)
-- .NET 10: Pob.Core, Pob.Publisher, Pob.Verifier, Pob.Witness, Pob.Cli (the pob global tool), Pob.BankSim, plus the test projects listed in section 9.
-- js/pob-verify: strict TypeScript, zero runtime dependencies, browser and Node 22+, same results as Pob.Verifier on every test vector.
-- spec/schemas: a JSON Schema for every format in sections 4, 6 and 7.
-- spec/test-vectors: the valid and invalid cases in section 11, with committed fixed test keys.
-- demo/: all seven scenarios in section 11 via pob demo run, deterministic and asserted in Pob.EndToEnd.Tests.
+4. WHAT TO BUILD (sections 6, 9 and 10)
+- .NET 10: Pob.Core, Pob.Publisher, Pob.Chain, Pob.Verifier, Pob.Witness, Pob.Cli (the pob global tool), Pob.BankSim, Pob.DemoApp, plus the test projects in section 9.
+- contracts/: BankDirectory, PobRegistry and MerkleSum in Solidity with Foundry unit, fuzz, invariant and differential tests and deploy scripts.
+- js/pob-verify (zero dependencies) and js/pob-verify-chain (viem), with the same results as Pob.Verifier on every test vector.
+- Passkey sign-in in Pob.DemoApp (Fido2NetLib and SimpleWebAuthn) with an automated browser test using a virtual authenticator.
+- spec/schemas and spec/test-vectors as described in sections 4 and 11.
+- demo/: all scenarios in section 11 via pob demo run, posting to a local Anvil chain, asserted in Pob.EndToEnd.Tests.
 
 5. DOCUMENTATION WEBSITE (GitHub Pages)
 - Build the full site described in section 9 under docs/, with every listed section and page.
-- If ../l3lint exists, reuse its docs generator, theme, layout and Pages workflow so the two sites match. Otherwise use Astro Starlight.
-- Include the in-browser Playground (uses the built pob-verify bundle; nothing is uploaded) and the Demo page with artifacts generated at build time.
-- Generate the CLI reference from pob --help and the demo data from pob demo run during the docs build, so the site cannot drift from the code.
+- If ../l3lint exists, reuse its docs generator, theme, layout and Pages workflow so the sites match. Otherwise use Astro Starlight.
+- Include the Playground (uses the built pob-verify bundle; nothing is uploaded) and the Demo page with artifacts generated at build time.
+- Generate the CLI reference from pob --help, the contract reference from NatSpec, and the demo data from pob demo run during the docs build.
 - Add .github/workflows/docs.yml that builds the site with the repository base path and deploys with actions/configure-pages, actions/upload-pages-artifact and actions/deploy-pages on push to main. Do not enable Pages yourself.
 - Meet WCAG 2.2 AA and work at phone width. Add a link check and an accessibility scan to CI.
 
-6. QUALITY GATES (section 11 and 13)
-- Zero warnings with TreatWarningsAsErrors; dotnet format --verify-no-changes; tsc --noEmit.
-- Coverage: 90% lines for Pob.Core and Pob.Verifier, 80% elsewhere.
+6. QUALITY GATES (sections 11 and 13)
+- Zero warnings with TreatWarningsAsErrors; dotnet format --verify-no-changes; forge fmt --check; tsc --noEmit.
+- Coverage: 90% lines for Pob.Core and Pob.Verifier, 80% elsewhere; full function coverage for the contracts.
 - Every check in the catalog has a passing and a failing test.
-- .NET and TypeScript verification reports match byte for byte (after canonicalization) on all vectors.
-- 1,000,000-customer benchmark: record build time and single-proof verify time in both verifiers.
+- The .NET verifier, the TypeScript verifier and the contract agree on every vector.
+- Slither has no high-severity findings. Record a gas report and the 1,000,000-customer benchmark.
 
 7. FINISH
 - Complete README, CONTRIBUTING, SECURITY (with a placeholder contact), CHANGELOG, LICENSE (Apache-2.0), NOTICE and CLAUDE.md.
-- Do a final review against sections 3, 8 and 12, then fix anything found.
-- Search the repository for real-looking account or routing numbers, em dashes and TODO, and fix any hits.
-- Write docs/dev/FINAL-REPORT.md: what was built, test and coverage numbers, benchmark results, ADRs, known limits, and the owner tasks from section 14 that remain.
-- Stop after the final report. Do not publish or push anything.
+- Do a final review against sections 3, 6, 8 and 12, then fix anything found.
+- Search the repository for real-looking account or routing numbers, private keys, em dashes and TODO, and fix any hits.
+- Write docs/dev/FINAL-REPORT.md: what was built, test and coverage numbers, gas and benchmark results, ADRs, known limits, and the owner tasks from section 14 that remain.
+- Stop after the final report. Do not publish, push or deploy to any public network.
 ```
 
 ## 16. Sources
@@ -783,5 +861,13 @@ Proofs of liabilities and their known attacks:
 Platform choices:
 
 - [What's new in .NET 10 libraries](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/libraries) and [Ed25519 in ASP.NET Core](https://mojoauth.com/security-guides/generate-keypair-using-ed25519-with-aspnet-core) (no built-in Ed25519 type, hence ES256)
+
+Onchain module:
+
+- [EIP-7951: Precompile for secp256r1 curve support](https://eips.ethereum.org/EIPS/eip-7951) (address `0x100`, 6,900 gas, Final)
+- [Fusaka mainnet announcement](https://blog.ethereum.org/2025/11/06/fusaka-mainnet-announcement)
+- [RIP-7212](https://github.com/ethereum/RIPs/blob/master/RIPS/rip-7212.md) and [Base precompiles](https://docs.base.org/base-chain/specs/protocol/execution/evm/precompiles)
+- [OpenZeppelin Contracts cryptography utilities (P256)](https://old-docs.openzeppelin.com/contracts/5.x/api/utils/cryptography)
+- [Nethereum](https://github.com/Nethereum/Nethereum)
 
 Standards referenced: RFC 7515 (JWS), RFC 7517 (JWK), RFC 7638 (JWK thumbprint), RFC 8785 (JSON canonicalization), RFC 5869 (HKDF), RFC 3339 (timestamps), RFC 9162 (Certificate Transparency 2.0, future log format).

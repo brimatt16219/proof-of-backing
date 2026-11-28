@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Pob.DemoApp</RootNamespace>
+    <Description>Sample fintech app for Proof of Backing: passkey sign-in, per-customer proof endpoint and browser verification page.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
+  </ItemGroup>
+
+</Project>

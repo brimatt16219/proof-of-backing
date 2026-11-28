@@ -19,14 +19,15 @@ The test runner is Microsoft.Testing.Platform (see `global.json`), so use `dotne
 ## Hard constraints (spec section 12)
 
 1. No git push, tags, releases, package publishing or enabling GitHub Pages. Write workflows only. Commit only when the owner asks.
-2. Public sources only. No employer or financial-institution code, data, names or internal knowledge. Fictional sample names only ("Acme Pay", "Example Bank, N.A.").
-3. No real personal or financial data. All ledgers are generated. No real account or routing numbers.
-4. Crypto from `System.Security.Cryptography` and WebCrypto only. No third-party crypto packages.
-5. Offline by default; no telemetry. Time is always injected (`TimeProvider` in .NET, `now` in TypeScript).
-6. Deterministic outputs (signature bytes excepted).
-7. If the spec is silent or wrong, write an ADR in `docs/decisions/NNNN-title.md` and update `spec/SPEC.md` in the same change.
-8. No TODO stubs, skipped tests, swallowed exceptions or weakened checks.
-9. No em dashes in any docs, comments or CLI text. Plain language; short sentences.
+2. No mainnet and no real funds. Contracts run on local Anvil and Base Sepolia only. Deploy commands refuse mainnet chain ids. Never commit keys (the fixed test-vector keys are the only exception).
+3. Public sources only. No employer or financial-institution code, data, names or internal knowledge. Fictional sample names only ("Acme Pay", "Example Bank, N.A.").
+4. No real personal or financial data. All ledgers are generated. No real account or routing numbers.
+5. Protocol crypto from `System.Security.Cryptography` and WebCrypto only. Solidity signature checks go through the P-256 precompile with OpenZeppelin `P256`.
+6. Offline by default; no telemetry. Time is always injected (`TimeProvider` in .NET, `now` in TypeScript).
+7. Deterministic outputs (signature bytes excepted).
+8. If the spec is silent or wrong, write an ADR in `docs/decisions/NNNN-title.md` and update `spec/SPEC.md` in the same change.
+9. No TODO stubs, skipped tests, swallowed exceptions or weakened checks.
+10. No em dashes in any docs, comments or CLI text. Plain language; short sentences.
 
 ## Code conventions
 

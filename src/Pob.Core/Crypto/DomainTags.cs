@@ -19,4 +19,10 @@ public static class DomainTags
 
     /// <summary>Inner node.</summary>
     public const string Node = "pob/0.1/node";
+
+    /// <summary>Compact bank attestation digest (spec section 6).</summary>
+    public const string Attestation = "pob/0.1/attest";
+
+    /// <summary>Compact statement digest (spec section 6).</summary>
+    public const string Statement = "pob/0.1/stmt";
 }

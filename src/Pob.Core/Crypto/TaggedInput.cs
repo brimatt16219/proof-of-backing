@@ -39,19 +39,7 @@ public sealed class TaggedInput
     }
 
     /// <summary>Appends <c>lp(utf8(x))</c>. Strings with lone surrogates are rejected.</summary>
-    public TaggedInput AppendLp(string text)
-    {
-        byte[] bytes;
-        try
-        {
-            bytes = StrictUtf8.GetBytes(text);
-        }
-        catch (EncoderFallbackException ex)
-        {
-            throw new PobException(ErrorCodes.FormatJson, "Text is not valid UTF-16.", ex);
-        }
-        return AppendLp(bytes);
-    }
+    public TaggedInput AppendLp(string text) => AppendLp(EncodeUtf8(text));
 
     /// <summary>Appends an amount as <c>u64be</c>.</summary>
     public TaggedInput AppendU64(Amount amount) => AppendU64(amount.Value);
@@ -73,4 +61,27 @@ public sealed class TaggedInput
 
     /// <summary>HMAC-SHA-256 of the built bytes under <paramref name="key"/>.</summary>
     public byte[] HmacSha256(ReadOnlySpan<byte> key) => HMACSHA256.HashData(key, _buffer.WrittenSpan);
+
+    /// <summary>Returns <c>lp(utf8(x))</c> on its own, without a tag (spec section 6, program and FBO keys).</summary>
+    internal static byte[] LengthPrefixed(string text)
+    {
+        var bytes = EncodeUtf8(text);
+        var output = new byte[4 + bytes.Length];
+        BinaryPrimitives.WriteUInt32BigEndian(output, (uint)bytes.Length);
+        bytes.CopyTo(output, 4);
+        return output;
+    }
+
+    /// <summary>Encodes text as UTF-8, rejecting lone surrogates.</summary>
+    internal static byte[] EncodeUtf8(string text)
+    {
+        try
+        {
+            return StrictUtf8.GetBytes(text);
+        }
+        catch (EncoderFallbackException ex)
+        {
+            throw new PobException(ErrorCodes.FormatJson, "Text is not valid UTF-16.", ex);
+        }
+    }
 }

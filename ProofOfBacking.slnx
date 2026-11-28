@@ -1,13 +1,16 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Pob.BankSim/Pob.BankSim.csproj" />
+    <Project Path="src/Pob.Chain/Pob.Chain.csproj" />
     <Project Path="src/Pob.Cli/Pob.Cli.csproj" />
     <Project Path="src/Pob.Core/Pob.Core.csproj" />
+    <Project Path="src/Pob.DemoApp/Pob.DemoApp.csproj" />
     <Project Path="src/Pob.Publisher/Pob.Publisher.csproj" />
     <Project Path="src/Pob.Verifier/Pob.Verifier.csproj" />
     <Project Path="src/Pob.Witness/Pob.Witness.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Pob.Chain.Tests/Pob.Chain.Tests.csproj" />
     <Project Path="tests/Pob.Cli.Tests/Pob.Cli.Tests.csproj" />
     <Project Path="tests/Pob.Core.Tests/Pob.Core.Tests.csproj" />
     <Project Path="tests/Pob.EndToEnd.Tests/Pob.EndToEnd.Tests.csproj" />

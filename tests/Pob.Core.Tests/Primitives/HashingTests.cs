@@ -113,5 +113,7 @@ public class HashingTests
         DomainTags.Leaf.ShouldBe("pob/0.1/leaf");
         DomainTags.Pad.ShouldBe("pob/0.1/pad");
         DomainTags.Node.ShouldBe("pob/0.1/node");
+        DomainTags.Attestation.ShouldBe("pob/0.1/attest");
+        DomainTags.Statement.ShouldBe("pob/0.1/stmt");
     }
 }
