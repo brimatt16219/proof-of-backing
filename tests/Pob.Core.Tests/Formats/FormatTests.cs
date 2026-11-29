@@ -70,6 +70,8 @@ public class FormatTests
     [InlineData(FormatTypes.EscrowBundle, "recipient_kid", "\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\"")]
     [InlineData(FormatTypes.VerificationReport, "status", "\"WARN\"")]
     [InlineData(FormatTypes.VerificationReport, "checks", "[{\"id\":\"no.such\",\"result\":\"pass\",\"detail\":\"\"}]")]
+    [InlineData(FormatTypes.WitnessState, "programs", "[{\"program_id\":\"p\",\"seq\":4,\"entry_hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"as_of\":\"2026-11-25T23:59:59-05:00\",\"statement_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"seen\":[{\"seq\":5,\"entry_hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"checkpoint\":\"a.b.c\"}],\"fork_detected\":false}]")]
+    [InlineData(FormatTypes.WitnessState, "programs", "[{\"program_id\":\"p\",\"seq\":4,\"entry_hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"as_of\":\"2026-11-25T23:59:59-05:00\",\"statement_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"seen\":[{\"seq\":4,\"entry_hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"checkpoint\":\"a.b.c\"},{\"seq\":4,\"entry_hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"checkpoint\":\"a.b.c\"}],\"fork_detected\":false}]")]
     [InlineData(FormatTypes.ProgramPublic, "witnesses", "[{\"witness_id\":\"w\",\"jwks\":{\"keys\":[]}},{\"witness_id\":\"w\",\"jwks\":{\"keys\":[]}}]")]
     public void Parser_rejects_bad_values(string typ, string member, string value)
     {
@@ -153,7 +155,7 @@ public class FormatTests
         foreach (var path in paths)
         {
             yield return ($"remove:{string.Join('/', path)}", Change(typ, path, (o, k) => o.Remove(k)));
-            yield return ($"boolean:{string.Join('/', path)}", Change(typ, path, (o, k) => o[k] = true));
+            yield return ($"boolean:{string.Join('/', path)}", Change(typ, path, (o, k) => o[k] = k == "fork_detected" ? 1 : true));
             yield return ($"empty string:{string.Join('/', path)}", Change(typ, path, (o, k) => o[k] = k is "note" or "detail" ? "\u0007" : string.Empty));
         }
         foreach (var parent in paths.Select(p => string.Join('/', p[..^1])).Distinct())

@@ -4,8 +4,8 @@ Resume from this file. The spec is `spec/SPEC.md`. The owner commits each piece 
 
 ## Current state
 
-- Phase: 6 (chain integration) complete. The contract differential tests of phase 5 are in piece 13.
-- Next: piece 9, phase 7 file log and witnesses. Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
+- Phase: 7 (log, witnesses, escrow) in progress. The log and witnesses are done. The contract differential tests of phase 5 are in piece 13.
+- Next: piece 10, escrow recovery check. Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
 
 ## Pieces
 
@@ -22,8 +22,8 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 | 6 | 0 and 5 | Foundry project, `MerkleSum`, `BankDirectory`, unit tests, CI jobs | done |
 | 7 | 5 | `PobRegistry`, fuzz, invariant and precompile tests, Slither, gas report, deploy scripts | done |
 | 8 | 6 | `Pob.Chain` with Nethereum, finality rule, publish to Anvil and read back | done |
-| 9 | 7 | File log, checkpoints, optional witness mode, fork evidence | next |
-| 10 | 7 | Escrow recovery check (cipher and format are done in piece 5) | |
+| 9 | 7 | File log, checkpoints, optional witness mode, fork evidence | done |
+| 10 | 7 | Escrow recovery check (cipher and format are done in piece 5) | next |
 | 11 | 8 | Verifier, onchain checks and auditor mode | |
 | 12 | 8 | `pob` CLI: every command, exit codes, `--json` | |
 | 13 | 8 | Shared test vectors, `pob vectors`, contract differential tests | |
@@ -45,6 +45,7 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - Piece 6: Foundry project with pinned dependencies, `MerkleSum`, `BankDirectory`, P-256 helpers. 36 contract tests on Prague (fallback) and Osaka (precompile).
 - Piece 7: `PobRegistry`, deploy script, unit, fuzz and invariant tests (79 contract tests), `docs/dev/GAS.md`. Slither has no medium or high findings. All 42 hand-made mutants were caught.
 - Piece 8: `Pob.Chain` (Nethereum), `OnchainVerifier`, public file sources, `pob chain` and `pob verify onchain`, tests on Anvil. 486 .NET tests.
+- Piece 9: `Pob.Core.Log` (walker, checkpoints, quorum, fork evidence), `Pob.Witness`, `LogVerifier`, `pob verify log`, `pob witness cosign` and `check-evidence`. 521 .NET tests.
 
 ## Open decisions
 
@@ -66,3 +67,4 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - 0010: Bank directory and the Foundry project.
 - 0011: Registry details.
 - 0012: Chain client.
+- 0013: File log and witness details.

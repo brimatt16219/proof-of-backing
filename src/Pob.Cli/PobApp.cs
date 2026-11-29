@@ -17,6 +17,7 @@ internal static class PobApp
             PublishCommand.Build(context),
             ChainCommands.Build(context),
             VerifyCommands.Build(context),
+            WitnessCommands.Build(context),
         };
 
     /// <summary>

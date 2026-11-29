@@ -12,8 +12,28 @@ internal static class VerifyCommands
 {
     public static Command Build(CliContext context) => new("verify", "Verifies published data.")
     {
+        Log(context),
         Onchain(context),
     };
+
+    private static Command Log(CliContext context)
+    {
+        var programId = Options.Required("--program", "The program id.");
+        var publicDir = Options.PublicDir();
+        var fromSeq = Options.NotNegative("--from-seq", "The first sequence number to check.");
+        var quorum = Options.NotNegative("--quorum", "How many listed witnesses must have co-signed the newest checkpoint. 0 skips the check.");
+        var command = new Command("log", "Walks the file log and checks every entry, statement and checkpoint.") { programId, publicDir, fromSeq, quorum };
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        {
+            using var http = PublicSource.CreateClient();
+            var id = parse.GetRequiredValue(programId);
+            var files = PublicSource.OpenProgram(parse.GetRequiredValue(publicDir), id, http);
+            var report = await new LogVerifier(files)
+                .VerifyAsync(id, parse.GetValue(fromSeq), (int)Math.Min(parse.GetValue(quorum), int.MaxValue), null, context.Clock.GetUtcNow(), cancel).ConfigureAwait(false);
+            return Write(context.Output, report);
+        }));
+        return command;
+    }
 
     private static Command Onchain(CliContext context)
     {
@@ -21,14 +41,7 @@ internal static class VerifyCommands
         var publicDir = Options.PublicDir();
         var registry = Options.Registry();
         var rpc = Options.Rpc();
-        var fromSeq = new Option<long>("--from-seq") { Description = "The first sequence number to check.", DefaultValueFactory = _ => 0 };
-        fromSeq.Validators.Add(result =>
-        {
-            if (result.GetValueOrDefault<long>() < 0)
-            {
-                result.AddError("--from-seq must not be negative.");
-            }
-        });
+        var fromSeq = Options.NotNegative("--from-seq", "The first sequence number to check.");
         var command = new Command("onchain", "Checks every posted statement against the published files, and reports gaps and finality.")
         {
             programId, publicDir, registry, rpc, fromSeq,

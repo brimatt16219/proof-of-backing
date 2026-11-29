@@ -363,7 +363,8 @@ A proof only means something if everyone sees the same statement. Without a shar
 - **Co-signature** (JWS signed by a witness, `typ` `pob-cosignature+jws`): the same payload plus `witness_id`.
 - A witness co-signs only if the new checkpoint extends the chain it last co-signed: it fetches every entry since its last `seq`, recomputes the hashes and checks they link. It stores its last `(seq, entry_hash)` per program.
 - If a witness ever sees two different signed checkpoints for the same `seq`, it refuses and writes a **fork evidence** file containing both. Fork evidence is publishable proof of misbehavior.
-- Verifiers require a quorum of known witnesses (configured per verifier; default 1 of the program's listed witnesses in v0.1, recommended 2 or more in production).
+- Verifiers require a quorum of known witnesses (configured per verifier; default 1 of the program's listed witnesses in v0.1, recommended 2 or more in production). A quorum counts distinct witness keys over exactly the newest checkpoint.
+- A witness remembers every checkpoint it co-signed. After a fork it co-signs nothing more for that program. Evidence needs two checkpoints signed by the fintech (ADR 0013).
 
 ### Public file layout
 
@@ -607,9 +608,10 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 | `pob verify statement --statement <file or url> [--bank-jwks ...] [--fintech-jwks ...]` | Checks signatures, compact digests, attestations, reconciliation math and status |
 | `pob verify proof --proof <file> --customer-ref <ref> --public-dir <dir or url> [--rpc <url>]` | Full customer check: proof, statement, and the onchain root (or the file log and witness quorum when no RPC is given) |
 | `pob verify onchain --program <id> --public-dir <dir or url> --rpc <url> --registry <addr> [--from-seq <n>]` | Reads every posted statement, checks it matches the published files, and reports gaps and finality |
-| `pob verify log --public-dir <dir or url> [--from-seq <n>]` | Walks the file log's hash chain and checks every statement and checkpoint |
+| `pob verify log --program <id> --public-dir <dir or url> [--from-seq <n>] [--quorum <n>]` | Walks the file log's hash chain and checks every statement and checkpoint |
 | `pob audit --escrow <bundle> --key <pem> --public-dir <dir>` | Auditor mode: decrypts escrow, checks unique accounts, rebuilds the root, recomputes totals |
-| `pob witness cosign ...` | Optional witness mode (section 6) |
+| `pob witness cosign --program <id> --public-dir <dir or url> --state <file> --key <pem> --id <witness_id> --out <dir> --evidence-out <dir>` | Optional witness mode (section 6): co-signs or writes fork evidence |
+| `pob witness check-evidence --evidence <file> --fintech-jwks <file>` | Checks that fork evidence proves a fork |
 | `pob escrow open --bundle <file> --key <pem> --public-dir <dir> --out <dir>` | Decrypts and runs the recovery check |
 | `pob bank-sim serve --state <file> --port <n>` | Starts the simulated bank |
 | `pob demo run --scenario <name> --days <n> --out <dir> [--rpc <url>]` | Generates a full multi-day scenario, posting to a local Anvil chain by default |

@@ -272,13 +272,12 @@ public sealed class RegistryClientTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_bank_approves_only_its_own_accounts()
+    public void The_bank_approves_only_its_own_accounts()
     {
         using var program = LoadedProgram.Load(_f.ConfigPath, new PemFileKeyStore());
         var fewer = program.Public with { FboAccounts = ["FBO-001"] };
         var message = _client.ProgramMessage(fewer, _connection.Sender, program.Signer.PublicKey, new byte[32]);
         Should.Throw<PobException>(() => _f.Bank.ApproveProgram(message)).Code.ShouldBe(ErrorCodes.ChainProgram);
-        await Task.CompletedTask;
     }
 
     [Fact]

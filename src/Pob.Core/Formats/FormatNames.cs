@@ -39,6 +39,9 @@ public static class FormatTypes
     /// <summary>Fork evidence.</summary>
     public const string ForkEvidence = "pob.fork-evidence";
 
+    /// <summary>Witness state, private.</summary>
+    public const string WitnessState = "pob.witness-state";
+
     /// <summary>Escrow manifest.</summary>
     public const string EscrowManifest = "pob.escrow-manifest";
 

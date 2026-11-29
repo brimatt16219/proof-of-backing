@@ -31,6 +31,7 @@ internal static class Samples
         [FormatTypes.Checkpoint] = b => Checkpoint.Parse(b).ToCanonicalJson(),
         [FormatTypes.Cosignature] = b => Cosignature.Parse(b).ToCanonicalJson(),
         [FormatTypes.ForkEvidence] = b => ForkEvidence.Parse(b).ToCanonicalJson(),
+        [FormatTypes.WitnessState] = b => WitnessState.Parse(b).ToCanonicalJson(),
         [FormatTypes.EscrowManifest] = b => EscrowManifest.Parse(b).ToCanonicalJson(),
         [FormatTypes.EscrowBundle] = b => EscrowBundle.Parse(b).ToCanonicalJson(),
     };
@@ -101,6 +102,10 @@ internal static class Samples
             """,
         FormatTypes.ForkEvidence => $$"""
             {"program_id":"acme-pay-checking","seq":412,"witness_id":"w1","first_checkpoint":"{{Jws}}","second_checkpoint":"{{Jws}}","detected_at":"{{Later}}"}
+            """,
+        FormatTypes.WitnessState => $$"""
+            {"witness_id":"w1","programs":[{"program_id":"acme-pay-checking","seq":4,"entry_hash":"{{H}}","as_of":"{{AsOf}}","statement_digest":"{{H}}",
+             "seen":[{"seq":4,"entry_hash":"{{H}}","checkpoint":"{{Jws}}"}],"fork_detected":false}]}
             """,
         FormatTypes.EscrowManifest => $$"""
             {"program_id":"acme-pay-checking","as_of":"{{AsOf}}","statement_digest":"{{H}}","daily_secret":"{{H}}","record_count":3,

@@ -161,6 +161,12 @@ internal sealed partial class ObjectReader
         return Timestamp.TryParse(String(name), out var value) ? value : throw Fail(name, "must be an RFC 3339 timestamp with whole seconds and an offset");
     }
 
+    public bool Boolean(string name)
+    {
+        var value = Take(name);
+        return value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : throw Fail(name, "must be true or false");
+    }
+
     /// <summary>An integer written as plain digits.</summary>
     public long Integer(string name, long min = 0, long max = MaxSafeInteger)
     {

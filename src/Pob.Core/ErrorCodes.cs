@@ -121,4 +121,7 @@ public static class ErrorCodes
 
     /// <summary>The program is not registered as expected.</summary>
     public const string ChainProgram = "chain.program";
+
+    /// <summary>A witness state or listing does not fit.</summary>
+    public const string WitnessState = "witness.state";
 }
