@@ -8,5 +8,9 @@ internal sealed record CliContext(TextWriter Output, TextWriter Error, TimeProvi
     /// <summary>Reads an environment variable.</summary>
     public Func<string, string?> Environment { get; init; } = System.Environment.GetEnvironmentVariable;
 
-    public static CliContext Create(TextWriter output, TextWriter error) => new(output, error, TimeProvider.System, new SystemEntropySource());
+    /// <summary>Sets the text color, or resets it with null. Null when the output is not a terminal.</summary>
+    public Action<ConsoleColor?>? SetColor { get; init; }
+
+    public static CliContext Create(TextWriter output, TextWriter error, Action<ConsoleColor?>? setColor = null) =>
+        new(output, error, TimeProvider.System, new SystemEntropySource()) { SetColor = setColor };
 }

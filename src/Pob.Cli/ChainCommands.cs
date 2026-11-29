@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Globalization;
 using System.Text;
 using Pob.Chain;
 using Pob.Core;
@@ -29,13 +30,13 @@ internal static class ChainCommands
         var rpc = Options.Rpc();
         var key = Options.ChainKeyFile();
         var command = new Command("deploy", "Deploys the bank directory and the registry.") { rpc, key };
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             var connection = await SendingAsync(context, parse.GetRequiredValue(rpc), parse.GetValue(key), cancel).ConfigureAwait(false);
             var client = await RegistryClient.DeployAsync(connection, cancel).ConfigureAwait(false);
-            context.Output.WriteLine($"Chain:     {connection.ChainId}");
-            context.Output.WriteLine($"Directory: {client.Directory}");
-            context.Output.WriteLine($"Registry:  {client.Registry}");
+            o.Field("chain_id", "Chain:     ", connection.ChainId.ToString(CultureInfo.InvariantCulture));
+            o.Field("directory", "Directory: ", client.Directory.ToString());
+            o.Field("registry", "Registry:  ", client.Registry.ToString());
             return ExitCodes.Pass;
         }));
         return command;
@@ -49,7 +50,7 @@ internal static class ChainCommands
         var bankKey = Options.Required("--bank-key", "The bank's private key PEM file.");
         var url = Options.Required("--jwks-url", "The address where the bank publishes its keys.");
         var command = new Command("register-bank", "Registers a bank's first key.") { rpc, registry, key, bankKey, url };
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             if (!Uri.TryCreate(parse.GetRequiredValue(url), UriKind.Absolute, out var jwksUrl))
             {
@@ -60,8 +61,8 @@ internal static class ChainCommands
             using var signer = new PemFileKeyStore().OpenSigner(parse.GetRequiredValue(bankKey));
             var message = client.BankMessage(signer.PublicKey, jwksUrl);
             var hash = await client.RegisterBankAsync(signer.PublicKey, message, CompactSignature.Sign(message.Preimage(), signer), cancel).ConfigureAwait(false);
-            context.Output.WriteLine($"Bank id:     {Hex.Encode(message.BankId.Span)}");
-            context.Output.WriteLine($"Transaction: {hash}");
+            o.Field("bank_id", "Bank id:     ", Hex.Encode(message.BankId.Span));
+            o.Field("transaction", "Transaction: ", hash);
             return ExitCodes.Pass;
         }));
         return command;
@@ -81,7 +82,7 @@ internal static class ChainCommands
         {
             rpc, registry, publicDir, programId, poster, bankKey, bankId, output,
         };
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             var connection = await ChainConnection.ReadOnlyAsync(Options.RpcUri(parse.GetRequiredValue(rpc)), cancel).ConfigureAwait(false);
             var client = await RegistryClient.OpenAsync(connection, ChainAddress.Parse(parse.GetRequiredValue(registry)), cancel).ConfigureAwait(false);
@@ -94,7 +95,9 @@ internal static class ChainCommands
             var message = client.ProgramMessage(program, ChainAddress.Parse(parse.GetRequiredValue(poster)), fintech.Keys[^1], id);
             var approval = new ProgramApproval(program.ProgramId, Hex.Encode(id), message.Poster, CompactSignature.Sign(message.Preimage(), signer));
             SafeFiles.Create(parse.GetRequiredValue(output), approval.ToCanonicalJson());
-            context.Output.WriteLine($"Approved {program.ProgramId} for {message.Poster}");
+            o.Line($"Approved {program.ProgramId} for {message.Poster}");
+            o.Set("program_id", program.ProgramId);
+            o.Set("poster", message.Poster.ToString());
             return ExitCodes.Pass;
         }));
         return command;
@@ -108,7 +111,7 @@ internal static class ChainCommands
         var program = Options.Required("--program", "Program configuration file.");
         var approval = Options.Required("--bank-approval", "The bank's approval file.");
         var command = new Command("register-program", "Run by the fintech: creates the program onchain.") { rpc, registry, key, program, approval };
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             using var loaded = LoadedProgram.Load(parse.GetRequiredValue(program), new PemFileKeyStore());
             var agreed = ProgramApproval.Parse(await File.ReadAllBytesAsync(parse.GetRequiredValue(approval), cancel).ConfigureAwait(false));
@@ -120,8 +123,8 @@ internal static class ChainCommands
             var client = await RegistryClient.OpenAsync(connection, ChainAddress.Parse(parse.GetRequiredValue(registry)), cancel).ConfigureAwait(false);
             var message = client.ProgramMessage(loaded.Public, connection.Sender, loaded.Signer.PublicKey, Hex.Decode(agreed.BankId, 32));
             var (id, hash) = await client.RegisterProgramAsync(message, CompactSignature.Sign(message.Preimage(), loaded.Signer), agreed.Compact, cancel).ConfigureAwait(false);
-            context.Output.WriteLine($"Registry id: {id}");
-            context.Output.WriteLine($"Transaction: {hash}");
+            o.Field("registry_id", "Registry id: ", id);
+            o.Field("transaction", "Transaction: ", hash);
             return ExitCodes.Pass;
         }));
         return command;
@@ -139,7 +142,7 @@ internal static class ChainCommands
         {
             rpc, registry, key, statement, fintechJwks, bankJwks,
         };
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             var fintech = Jwks.Parse(await File.ReadAllTextAsync(parse.GetRequiredValue(fintechJwks), cancel).ConfigureAwait(false));
             var bank = Jwks.Parse(await File.ReadAllTextAsync(parse.GetRequiredValue(bankJwks), cancel).ConfigureAwait(false));
@@ -153,9 +156,13 @@ internal static class ChainCommands
             var client = await RegistryClient.OpenAsync(connection, ChainAddress.Parse(parse.GetRequiredValue(registry)), cancel).ConfigureAwait(false);
             var program = await ProgramLocator.FindAsync(client, parsed.ProgramId, fintech, bank, cancel).ConfigureAwait(false);
             var hash = await client.PostAsync(program.RegistryId, parsed, bank, cancel).ConfigureAwait(false);
-            context.Output.WriteLine($"Posted {parsed.ProgramId} day {parsed.Log.Seq} with status {parsed.Reconciliation.Status.ToString().ToUpperInvariant()}");
-            context.Output.WriteLine($"Registry id: {program.RegistryId}");
-            context.Output.WriteLine($"Transaction: {hash}");
+            var status = parsed.Reconciliation.Status.ToString().ToUpperInvariant();
+            o.Line($"Posted {parsed.ProgramId} day {parsed.Log.Seq} with status {status}");
+            o.Set("program_id", parsed.ProgramId);
+            o.Set("seq", parsed.Log.Seq);
+            o.Set("status", status);
+            o.Field("registry_id", "Registry id: ", program.RegistryId);
+            o.Field("transaction", "Transaction: ", hash);
             return ExitCodes.Pass;
         }));
         return command;

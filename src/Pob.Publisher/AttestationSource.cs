@@ -43,7 +43,7 @@ public static class AttestationSource
             }
             return AttestationResponse.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             throw new PobException(ErrorCodes.PublishInput, $"The bank could not be reached: {ex.Message}", ex);
         }

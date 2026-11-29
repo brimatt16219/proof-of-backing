@@ -159,8 +159,8 @@ public sealed partial class ChainCommandTests : IAsyncLifetime
         (await Run(Verify("not-an-address"))).Exit.ShouldBe(3);
         (await Run("chain", "register-bank", "--registry", "0x" + new string('1', 40), "--bank-key", "x", "--jwks-url", "not absolute")).Exit.ShouldBe(3);
         var context = new CliContext(_output, _error, _f.Clock, new SystemEntropySource()) { Environment = _ => null };
-        (await PobApp.RunAsync(["chain", "deploy", "--rpc", _chain.Rpc.AbsoluteUri], context)).ShouldBe(3);
-        (await PobApp.RunAsync(["chain", "deploy", "--rpc", "ftp://x"], context)).ShouldBe(3);
+        (await PobApp.RunAsync(["chain", "deploy", "--rpc", _chain.Rpc.AbsoluteUri], context, TestContext.Current.CancellationToken)).ShouldBe(3);
+        (await PobApp.RunAsync(["chain", "deploy", "--rpc", "ftp://x"], context, TestContext.Current.CancellationToken)).ShouldBe(3);
     }
 
     [GeneratedRegex(@"Registry:\s+(0x[0-9a-f]{40})")]

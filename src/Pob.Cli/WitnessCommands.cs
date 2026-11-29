@@ -33,25 +33,26 @@ internal static class WitnessCommands
         {
             publicDir, programId, state, key, witnessId, output, evidence,
         };
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             var id = parse.GetRequiredValue(programId);
             using var http = PublicSource.CreateClient();
             using var signer = new PemFileKeyStore().OpenSigner(parse.GetRequiredValue(key));
             using var store = WitnessStore.Open(parse.GetRequiredValue(state), parse.GetRequiredValue(witnessId));
-            var result = await new CheckpointWitness(store, signer, context.Clock, fork => SaveEvidence(context, parse.GetRequiredValue(evidence), fork))
+            var result = await new CheckpointWitness(store, signer, context.Clock, fork => SaveEvidence(o, parse.GetRequiredValue(evidence), fork))
                 .CosignAsync(PublicSource.OpenProgram(parse.GetRequiredValue(publicDir), id, http), id, cancel).ConfigureAwait(false);
             if (result.Cosignature is { } cosignature)
             {
-                return Save(context, Path.Combine(parse.GetRequiredValue(output), PublicPaths.ProgramFolder(id), PublicPaths.Cosignature(result.Seq, store.State.WitnessId)), cosignature, result.Seq);
+                return Save(o, Path.Combine(parse.GetRequiredValue(output), PublicPaths.ProgramFolder(id), PublicPaths.Cosignature(result.Seq, store.State.WitnessId)), cosignature, result.Seq);
             }
-            context.Error.WriteLine($"refused: {result.Detail}");
+            o.Set("seq", result.Seq);
+            o.Error("witness.refused", result.Detail);
             return ExitCodes.Invalid;
         }));
         return command;
     }
 
-    private static void SaveEvidence(CliContext context, string folder, ForkEvidence fork)
+    private static void SaveEvidence(CommandOutput o, string folder, ForkEvidence fork)
     {
         // Evidence that a stopped run already wrote for this position is kept.
         var path = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"fork-{fork.ProgramId}-{fork.Seq}.json"));
@@ -59,19 +60,21 @@ internal static class WitnessCommands
         {
             SafeFiles.Create(path, fork.ToCanonicalJson());
         }
-        context.Error.WriteLine($"Fork evidence is in {path}");
+        o.Field("evidence_file", "Fork evidence: ", path);
     }
 
-    private static int Save(CliContext context, string path, string cosignature, long seq)
+    private static int Save(CommandOutput o, string path, string cosignature, long seq)
     {
+        o.Set("seq", seq);
+        o.Set("cosignature_file", path);
         if (File.Exists(path))
         {
-            context.Output.WriteLine($"Checkpoint {seq} was co-signed before");
+            o.Line($"Checkpoint {seq} was co-signed before");
         }
         else
         {
             SafeFiles.Create(path, Encoding.ASCII.GetBytes(cosignature));
-            context.Output.WriteLine($"Co-signed checkpoint {seq}");
+            o.Line($"Co-signed checkpoint {seq}");
         }
         return ExitCodes.Pass;
     }
@@ -81,7 +84,7 @@ internal static class WitnessCommands
         var evidence = Options.Required("--evidence", "The fork evidence file.");
         var keys = Options.Required("--fintech-jwks", "The fintech's JWKS file.");
         var command = new Command("check-evidence", "Checks that fork evidence proves two signed checkpoints for one position.") { evidence, keys };
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             var fork = ForkEvidence.Parse(await File.ReadAllBytesAsync(parse.GetRequiredValue(evidence), cancel).ConfigureAwait(false));
             var problem = ForkEvidenceCheck.Check(fork, Jwks.Parse(await File.ReadAllTextAsync(parse.GetRequiredValue(keys), cancel).ConfigureAwait(false)));
@@ -89,7 +92,9 @@ internal static class WitnessCommands
             {
                 throw new PobException("log.checkpoint", problem);
             }
-            context.Output.WriteLine($"Proven: two different checkpoints were signed for {fork.ProgramId} at position {fork.Seq}");
+            o.Set("program_id", fork.ProgramId);
+            o.Set("seq", fork.Seq);
+            o.Line($"Proven: two different checkpoints were signed for {fork.ProgramId} at position {fork.Seq}");
             return ExitCodes.Pass;
         }));
         return command;

@@ -8,7 +8,7 @@ public class RootCommandTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var exit = await PobApp.RunAsync(["--help"], CliContext.Create(output, error));
+        var exit = await PobApp.RunAsync(["--help"], CliContext.Create(output, error), TestContext.Current.CancellationToken);
 
         exit.ShouldBe(0);
         output.ToString().ShouldContain("pob/0.1");

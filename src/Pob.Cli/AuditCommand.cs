@@ -1,5 +1,5 @@
 using System.CommandLine;
-using System.Globalization;
+using System.Text.Json.Nodes;
 using Pob.Core.Escrow;
 using Pob.Core.Files;
 using Pob.Core.Formats;
@@ -24,7 +24,7 @@ internal static class AuditCommand
             bundle, key, publicDir, bankKeys, chain.Rpc, chain.Registry, local.Floor, local.Items,
         };
         chain.RequireBoth(command);
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             var escrow = EscrowBundle.Parse(await File.ReadAllBytesAsync(parse.GetRequiredValue(bundle), cancel).ConfigureAwait(false));
             using var recipient = PemFileKeyStore.OpenEcdh(parse.GetRequiredValue(key));
@@ -35,32 +35,33 @@ internal static class AuditCommand
                 BankKeys = await Options.ReadKeysAsync(parse, bankKeys, http, cancel).ConfigureAwait(false),
             };
             var audit = await verifier.AuditAsync(escrow, recipient, local.Settings(parse, context), cancel).ConfigureAwait(false);
-            var exit = VerifyCommands.Write(context.Output, audit.Report);
-            Describe(context.Output, audit);
+            var exit = o.Report(audit.Report);
+            Describe(o, audit);
             return exit;
         }));
         return command;
     }
 
     /// <summary>Prints totals and the items an auditor can ask evidence for. Never prints a customer.</summary>
-    private static void Describe(TextWriter output, AuditResult audit)
+    private static void Describe(CommandOutput o, AuditResult audit)
     {
         if (audit.Customers is { } customers)
         {
-            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Customers:     {customers}"));
+            o.Field("customers", "Customers:     ", customers);
         }
         if (audit.Statement is not { } statement)
         {
             return;
         }
         var r = statement.Reconciliation;
-        output.WriteLine($"Liabilities:   {r.Liabilities}");
-        output.WriteLine($"Receivables:   {r.Receivables}");
-        output.WriteLine($"Attested cash: {r.AttestedCash}");
-        output.WriteLine($"Adjusted cash: {r.AdjustedCash}");
+        o.Field("liabilities", "Liabilities:   ", r.Liabilities.ToString());
+        o.Field("receivables", "Receivables:   ", r.Receivables.ToString());
+        o.Field("attested_cash", "Attested cash: ", r.AttestedCash.ToString());
+        o.Field("adjusted_cash", "Adjusted cash: ", r.AdjustedCash.ToString());
+        o.Set("reconciling_items", new JsonArray([.. r.Items.Select(i => i.ToJsonNode())]));
         foreach (var item in r.Items)
         {
-            output.WriteLine($"Ask evidence:  {item.Kind} {(item.AddsToCash ? "+" : "-")}{item.Amount} {item.Note}");
+            o.Line($"Ask evidence:  {item.Kind} {(item.AddsToCash ? "+" : "-")}{item.Amount} {item.Note}");
         }
     }
 }

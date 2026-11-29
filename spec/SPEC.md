@@ -599,8 +599,8 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 
 | Command | What it does |
 | --- | --- |
-| `pob keys generate --name <n> --out <dir>` | Creates a P-256 key pair: private PEM (mode 600) and public JWKS with an RFC 7638 `kid` |
-| `pob program init --id <id> --out program.json` | Writes a commented program config template |
+| `pob keys generate --name <n> --out <dir> [--use signing\|escrow]` | Creates a P-256 key pair: private PEM (mode 600) and public JWKS with an RFC 7638 `kid`, or a plain JWK for an escrow agent |
+| `pob program init --id <id> --out program.json` | Writes a program config template and a notes file that explains it (ADR 0016) |
 | `pob publish --program <file> --ledger <csv> --as-of <rfc3339> --attestations <dir or url> --public-out <dir> --proofs-out <dir> --escrow-out <dir> [--reconciling <file>]` | Runs the full daily cycle for one program and day; refuses to overwrite an existing `seq` |
 | `pob chain deploy --rpc <url> [--key <file>]` | Deploys `BankDirectory` and `PobRegistry` (local Anvil or Base Sepolia only; refuses known mainnet chain ids) |
 | `pob chain register-bank --rpc <url> --registry <addr> --bank-key <pem> --jwks-url <url> [--key <file>]` | Registers a bank's first key |
@@ -621,7 +621,7 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 
 Every `pob verify` command and `pob audit` take `--bank-jwks <file or url>` for the bank's own keys. All but `verify onchain` take `--warn-floor-bps <n>` and `--max-reconciling-bps <n>` for a stricter local policy (ADR 0015).
 
-Global options: `--json` (machine-readable output), `--quiet`, `--no-color`. Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 INVALID, 64 usage error, 70 internal error. Every command works fully offline when given files instead of URLs.
+Global options: `--json` (machine-readable output), `--quiet`, `--no-color`. Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 INVALID, 64 usage error, 70 internal error. `--json` prints one canonical JSON object with `exit_code`, and with `report` or `error` when there is one (ADR 0016). Every command works fully offline when given files instead of URLs.
 
 ### Bank attestation API (what a real bank would implement)
 

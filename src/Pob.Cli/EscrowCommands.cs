@@ -35,7 +35,7 @@ internal static class EscrowCommands
             bundle, key, publicDir, output, chain.Rpc, chain.Registry,
         };
         chain.RequireBoth(command);
-        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, parse, async o =>
         {
             var ledgerPath = Path.Combine(parse.GetRequiredValue(output), LedgerFile);
             var reportPath = Path.Combine(parse.GetRequiredValue(output), ReportFile);
@@ -49,15 +49,18 @@ internal static class EscrowCommands
 
             var recovery = await new EscrowVerifier(files, new PipeEscrowFormat(), reader)
                 .OpenAsync(escrow, recipient, context.Clock.GetUtcNow(), cancel).ConfigureAwait(false);
-            var exit = VerifyCommands.Write(context.Output, recovery.Report);
+            var exit = o.Report(recovery.Report);
             if (recovery.Ledger is not { } ledger)
             {
-                context.Error.WriteLine("The ledger was not written, because a check failed.");
+                o.Note("The ledger was not written, because a check failed.");
                 return exit;
             }
             SafeFiles.Create(ledgerPath, LedgerCsv.Format(ledger), ownerOnly: true);
             SafeFiles.Create(reportPath, recovery.Report.ToCanonicalJson(), ownerOnly: true);
-            context.Output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Restored {ledger.Count} balances to {ledgerPath}"));
+            o.Line(string.Create(CultureInfo.InvariantCulture, $"Restored {ledger.Count} balances to {ledgerPath}"));
+            o.Set("balances", ledger.Count);
+            o.Set("ledger_file", ledgerPath);
+            o.Set("report_file", reportPath);
             return exit;
         }));
         return command;

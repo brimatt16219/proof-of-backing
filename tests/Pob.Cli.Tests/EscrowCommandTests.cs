@@ -68,7 +68,7 @@ public sealed class EscrowCommandTests : IDisposable
         WriteKey("other.pem", other);
         (await Open("other.pem")).ShouldBe(3);
         _output.ToString().ShouldContain("FAIL     escrow.decrypt");
-        _error.ToString().ShouldContain("was not written");
+        _output.ToString().ShouldContain("was not written");
         Directory.Exists(At("restored")).ShouldBeFalse();
     }
 

@@ -475,6 +475,7 @@
       "pob": {
         "type": "Project",
         "dependencies": {
+          "Pob.BankSim": "[0.1.0, )",
           "Pob.Chain": "[0.1.0, )",
           "Pob.Core": "[0.1.0, )",
           "Pob.Publisher": "[0.1.0, )",

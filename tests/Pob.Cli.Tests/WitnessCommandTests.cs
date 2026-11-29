@@ -58,7 +58,7 @@ public sealed class WitnessCommandTests : IDisposable
         _f.Publish(PublisherFixture.DayOne, ledger: [new("cus_000001", 1)]);
 
         (await Cosign()).ShouldBe(3);
-        _error.ToString().ShouldContain("refused:");
+        _error.ToString().ShouldContain("error witness.refused: ");
 
         var evidence = Path.Combine(At("evidence"), $"fork-{PublisherFixture.ProgramId}-0.json");
         var keys = Path.Combine(_f.ProgramFolder, "keys", "fintech.jwks.json");

@@ -4,8 +4,8 @@ Resume from this file. The spec is `spec/SPEC.md`. The owner commits each piece 
 
 ## Current state
 
-- Phase: 8 (verifier and CLI) in progress. The verifier and auditor mode are done. The contract differential tests of phase 5 are in piece 13.
-- Next: piece 12, the rest of the `pob` CLI. Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
+- Phase: 8 (verifier and CLI) in progress. The verifier and the CLI are done, except `pob vectors` (piece 13) and `pob demo run` (piece 17). The contract differential tests of phase 5 are in piece 13.
+- Next: piece 13, shared test vectors and contract differential tests. Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
 
 ## Pieces
 
@@ -25,8 +25,8 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 | 9 | 7 | File log, checkpoints, optional witness mode, fork evidence | done |
 | 10 | 7 | Escrow recovery check (cipher and format are done in piece 5) | done |
 | 11 | 8 | Verifier, onchain checks and auditor mode | done |
-| 12 | 8 | `pob` CLI: every command, exit codes, `--json` | next |
-| 13 | 8 | Shared test vectors, `pob vectors`, contract differential tests | |
+| 12 | 8 | `pob` CLI: every command, exit codes, `--json` | done |
+| 13 | 8 | Shared test vectors, `pob vectors`, contract differential tests | next |
 | 14 | 9 | `js/pob-verify` with vector parity | |
 | 15 | 9 | `js/pob-verify-chain` with viem | |
 | 16 | 10 | `Pob.DemoApp`: passkeys, proof endpoint, virtual authenticator test | |
@@ -48,12 +48,12 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - Piece 9: `Pob.Core.Log` (walker, checkpoints, quorum, fork evidence), `Pob.Witness`, `LogVerifier`, `pob verify log`, `pob witness cosign` and `check-evidence`. 521 .NET tests.
 - Piece 10: `EscrowVerifier` and `pob escrow open`, with an optional onchain comparison. Escrow size limit. 553 .NET tests.
 - Piece 11: `StatementVerifier`, `ProofVerifier`, full statement checks in `LogVerifier`, audit mode, local policy, `pob verify statement`, `pob verify proof`, `pob audit`. 608 .NET tests.
+- Piece 12: `pob keys generate`, `pob program init`, `pob bank-sim serve`, `--json`, `--quiet`, `--no-color`. 631 .NET tests.
 
 ## Open decisions
 
 - Remaining spec conflicts listed in ADR 0004, each settled in its own phase.
 - Docs generator: `../l3lint` exists and uses docfx, so the docs site will use docfx with the same theme and Pages workflow (ADR to be written in piece 18).
-- `pob bank-sim serve` can host `BankApp` in process (piece 12).
 
 ## ADRs
 
@@ -72,3 +72,4 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - 0013: File log and witness details.
 - 0014: Escrow recovery.
 - 0015: Verifier details.
+- 0016: Command line details.

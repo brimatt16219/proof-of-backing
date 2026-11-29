@@ -25,7 +25,7 @@ internal static class PublishCommand
         {
             program, ledger, asOf, attestations, publicOut, proofsOut, escrowOut, reconciling,
         };
-        command.SetAction((parse, cancellationToken) => CommandRunner.RunAsync(context, async () =>
+        command.SetAction((parse, cancellationToken) => CommandRunner.RunAsync(context, parse, async o =>
         {
             using var loaded = LoadedProgram.Load(parse.GetRequiredValue(program), new PemFileKeyStore());
             var cutoff = Timestamp.Parse(parse.GetRequiredValue(asOf));
@@ -40,21 +40,24 @@ internal static class PublishCommand
                 Folders = new PublishFolders(parse.GetRequiredValue(publicOut), parse.GetRequiredValue(proofsOut), parse.GetRequiredValue(escrowOut)),
             };
             var day = new DayPublisher(context.Clock, context.Entropy).Publish(request);
-            return Report(context.Output, day);
+            return Report(o, day);
         }));
         return command;
     }
 
-    private static int Report(TextWriter output, BuiltDay day)
+    private static int Report(CommandOutput o, BuiltDay day)
     {
         var r = day.Statement.Reconciliation;
-        output.WriteLine($"Published {day.Statement.ProgramId} day {day.Entry.Seq} as of {day.Statement.AsOf}");
-        output.WriteLine($"Statement:     {day.StatementId}");
-        output.WriteLine($"Liabilities:   {r.Liabilities}");
-        output.WriteLine($"Adjusted cash: {r.AdjustedCash}");
-        output.WriteLine($"Shortfall:     {Reconciler.Shortfall(r)}");
-        output.WriteLine($"Coverage:      {r.CoverageBps} bps");
-        output.WriteLine($"Status:        {r.Status.ToString().ToUpperInvariant()}");
+        o.Line($"Published {day.Statement.ProgramId} day {day.Entry.Seq} as of {day.Statement.AsOf}");
+        o.Set("program_id", day.Statement.ProgramId);
+        o.Set("seq", day.Entry.Seq);
+        o.Set("as_of", day.Statement.AsOf.Text);
+        o.Field("statement_id", "Statement:     ", day.StatementId);
+        o.Field("liabilities", "Liabilities:   ", r.Liabilities.ToString());
+        o.Field("adjusted_cash", "Adjusted cash: ", r.AdjustedCash.ToString());
+        o.Field("shortfall", "Shortfall:     ", Reconciler.Shortfall(r).ToString());
+        o.Field("coverage_bps", "Coverage bps:  ", r.CoverageBps);
+        o.Status("Status:        ", r.Status.ToString().ToUpperInvariant());
         return r.Status switch
         {
             StatementStatus.Pass => ExitCodes.Pass,

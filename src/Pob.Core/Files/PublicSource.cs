@@ -70,7 +70,7 @@ public sealed class HttpPublicSource(Uri folder, HttpClient client) : IPublicSou
             }
             return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             throw new PobException(ErrorCodes.PublicFileMissing, $"The host could not be read: {ex.Message}", ex);
         }

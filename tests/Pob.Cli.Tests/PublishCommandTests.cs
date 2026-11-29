@@ -119,8 +119,8 @@ public sealed class PublishCommandTests : IDisposable
     [Fact]
     public async Task Missing_options_and_files_are_usage_errors()
     {
-        (await PobApp.RunAsync(["publish"], new CliContext(_output, _error, _clock, new SystemEntropySource()))).ShouldBe(64);
-        (await PobApp.RunAsync(["nonsense"], new CliContext(_output, _error, _clock, new SystemEntropySource()))).ShouldBe(64);
+        (await PobApp.RunAsync(["publish"], new CliContext(_output, _error, _clock, new SystemEntropySource()), TestContext.Current.CancellationToken)).ShouldBe(64);
+        (await PobApp.RunAsync(["nonsense"], new CliContext(_output, _error, _clock, new SystemEntropySource()), TestContext.Current.CancellationToken)).ShouldBe(64);
         SaveAttestation();
         (await Publish(ledger: "missing.csv")).ShouldBe(64);
         _error.ToString().ShouldContain("error usage:");

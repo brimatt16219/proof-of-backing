@@ -8,6 +8,9 @@ public static class ErrorCodes
     /// <summary>Unexpected internal failure.</summary>
     public const string Internal = "internal";
 
+    /// <summary>A command line or file name given by the user cannot be used.</summary>
+    public const string Usage = "usage";
+
     /// <summary>An amount string is not a canonical decimal in the range 0 to 2^62 - 1.</summary>
     public const string FormatAmount = "format.amount";
 
