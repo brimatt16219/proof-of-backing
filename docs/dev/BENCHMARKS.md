@@ -18,4 +18,6 @@ Input: 1,000,000 customers, 1,048,576 leaves. Three runs.
 | Verify one proof, average of 1,000 | below 1 s | 20 to 21 microseconds |
 | Verify one proof, slowest of 1,000 | below 1 s | 1.4 ms |
 
-These runs time the tree part of proof verification only. Signature checks are added in piece 11, and the TypeScript numbers in piece 14.
+Escrow of the same ledger has no target. Sealing took 4.75 s and opening 4.74 s. The bundle was 104 MiB.
+
+These proof runs time the tree part of proof verification only. Signature checks are added in piece 11, and the TypeScript numbers in piece 14.

@@ -87,6 +87,17 @@ public sealed partial class ChainCommandTests : IAsyncLifetime
         var (exit, _) = await Run(Post(registry));
         exit.ShouldBe(3);
         _error.ToString().ShouldContain("BadSequence");
+
+        await File.WriteAllTextAsync(At("escrow.private.pem"), _f.EscrowKey.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(At("escrow.private.pem"), UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        var recovery = await Succeed(
+            "escrow", "open", "--bundle", Path.Combine(_f.Folders.EscrowOut, PublisherFixture.ProgramId, "0.escrow.json"), "--key", At("escrow.private.pem"),
+            "--public-dir", _f.Folders.PublicOut, "--out", At("restored"), "--registry", registry);
+        recovery.ShouldContain("PASS     chain.statement_match");
+        recovery.ShouldContain("Restored 3 balances");
     }
 
     [Fact]

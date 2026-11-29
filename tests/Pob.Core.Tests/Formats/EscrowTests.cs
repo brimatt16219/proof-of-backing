@@ -52,6 +52,14 @@ public sealed class EscrowTests : IDisposable
     }
 
     [Fact]
+    public void Plaintexts_that_do_not_fit_in_a_bundle_are_refused()
+    {
+        var recipient = Jwk.FromParameters(_key.ExportParameters(false));
+        Should.Throw<PobException>(() => EscrowCipher.Seal("p", AsOf, Digest, new byte[EscrowCipher.MaxPlaintextBytes + 1], recipient))
+            .Code.ShouldBe(ErrorCodes.EscrowTooLarge);
+    }
+
+    [Fact]
     public void Equal_inputs_give_different_bundles()
     {
         Seal().BundleHash().ShouldNotBe(Seal().BundleHash());

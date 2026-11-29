@@ -59,7 +59,8 @@ internal static class VerifyCommands
         return command;
     }
 
-    private static int Write(TextWriter output, VerificationReport report)
+    /// <summary>Prints a report and returns its exit code.</summary>
+    public static int Write(TextWriter output, VerificationReport report)
     {
         output.WriteLine($"Program: {report.ProgramId}");
         foreach (var check in report.Checks)

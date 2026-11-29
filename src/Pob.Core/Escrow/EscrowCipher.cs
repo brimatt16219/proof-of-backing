@@ -11,6 +11,9 @@ namespace Pob.Core.Escrow;
 /// <remarks>Every bundle uses a new ephemeral key, salt and nonce, so equal inputs give different bundles.</remarks>
 public static class EscrowCipher
 {
+    /// <summary>The largest plaintext. Its base64url text must fit in one JSON string of the platform's parser.</summary>
+    public const int MaxPlaintextBytes = 120_000_000;
+
     private const int KeySize = 32;
     private const int TagSize = 16;
     private const int NonceSize = 12;
@@ -19,12 +22,17 @@ public static class EscrowCipher
 
     /// <summary>Encrypts a ledger for the escrow agent.</summary>
     /// <exception cref="PobException">With <see cref="ErrorCodes.FormatJwk"/> when the recipient key is marked for signing.</exception>
+    /// <exception cref="PobException">With <see cref="ErrorCodes.EscrowTooLarge"/> for a plaintext above <see cref="MaxPlaintextBytes"/>.</exception>
     public static EscrowBundle Seal(string programId, Timestamp asOf, string statementDigest, ReadOnlySpan<byte> plaintext, Jwk recipient)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         if (recipient.Alg is not null || recipient.Use is not null)
         {
             throw new PobException(ErrorCodes.FormatJwk, "The escrow recipient key must not be a signing key: leave out alg and use.");
+        }
+        if (plaintext.Length > MaxPlaintextBytes)
+        {
+            throw new PobException(ErrorCodes.EscrowTooLarge, $"The escrow plaintext is larger than {MaxPlaintextBytes} bytes.");
         }
 
         using var ephemeral = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);

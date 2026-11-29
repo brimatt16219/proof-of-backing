@@ -102,7 +102,7 @@ public sealed class OnchainVerifier(IPublicSource files, IRegistryReader reader)
         return statement;
     }
 
-    private static bool Matches(Statement statement, OnchainStatement onchain, long seq) =>
+    internal static bool Matches(Statement statement, OnchainStatement onchain, long seq) =>
         statement.Log.Seq == seq
         && onchain.Digest == Hex.Encode(statement.ToCompact().Digest())
         && onchain.RootHash == Hex.Encode(statement.Tree.RootHash.Span)

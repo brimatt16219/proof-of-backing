@@ -18,6 +18,34 @@ public sealed class PemFileKeyStore : IKeyStore
     /// <inheritdoc />
     public ISigner OpenSigner(string reference)
     {
+        var key = Open(reference, ECDsa.Create);
+        try
+        {
+            return new EcdsaSigner(key);
+        }
+        catch (PobException)
+        {
+            key.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Opens a P-256 key agreement key, such as an escrow agent's. The caller disposes it.</summary>
+    /// <exception cref="PobException">With <see cref="ErrorCodes.FormatKey"/>.</exception>
+    public static ECDiffieHellman OpenEcdh(string path)
+    {
+        var key = Open(path, ECDiffieHellman.Create);
+        if (key.ExportParameters(includePrivateParameters: false).Curve.Oid?.Value == EcdsaSigner.P256Oid)
+        {
+            return key;
+        }
+        key.Dispose();
+        throw new PobException(ErrorCodes.FormatKey, "Only P-256 keys are supported.");
+    }
+
+    private static T Open<T>(string reference, Func<T> create)
+        where T : ECAlgorithm
+    {
         if (!File.Exists(reference))
         {
             throw new FileNotFoundException("Private key file not found.", reference);
@@ -29,21 +57,16 @@ public sealed class PemFileKeyStore : IKeyStore
 
         var bytes = File.ReadAllBytes(reference);
         var chars = Encoding.ASCII.GetChars(bytes);
-        var key = ECDsa.Create();
+        var key = create();
         try
         {
             key.ImportFromPem(chars);
-            return new EcdsaSigner(key);
+            return key;
         }
         catch (Exception ex) when (ex is ArgumentException or CryptographicException)
         {
             key.Dispose();
             throw new PobException(ErrorCodes.FormatKey, $"{reference} does not hold a P-256 private key in PEM form.", ex);
-        }
-        catch (PobException)
-        {
-            key.Dispose();
-            throw;
         }
         finally
         {

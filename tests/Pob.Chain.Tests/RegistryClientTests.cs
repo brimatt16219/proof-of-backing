@@ -1,11 +1,13 @@
 using System.Text;
 using Pob.Core;
 using Pob.Core.Compact;
+using Pob.Core.Escrow;
 using Pob.Core.Files;
 using Pob.Core.Formats;
 using Pob.Core.Keys;
 using Pob.Core.Onchain;
 using Pob.Core.Reports;
+using Pob.Core.Tree;
 using Pob.Publisher;
 using Pob.Publisher.Tests;
 using Pob.Verifier;
@@ -297,6 +299,63 @@ public sealed class RegistryClientTests : IAsyncLifetime
     public async Task Missing_endpoints_are_reported()
     {
         (await Should.ThrowAsync<PobException>(() => ChainConnection.ReadOnlyAsync(new Uri("http://127.0.0.1:1/"), Cancel))).Code.ShouldBe(ErrorCodes.ChainRpc);
+    }
+
+    private async Task<EscrowRecovery> RecoverAsync(IRegistryReader? reader = null)
+    {
+        var bundle = EscrowBundle.Parse(await File.ReadAllBytesAsync(Path.Combine(_f.Folders.EscrowOut, PublisherFixture.ProgramId, "0.escrow.json"), Cancel));
+        return await new EscrowVerifier(new FolderPublicSource(_f.ProgramFolder), new PipeEscrowFormat(), reader ?? _client)
+            .OpenAsync(bundle, _f.EscrowKey, DayOne.Value.AddHours(3), Cancel);
+    }
+
+    [Fact]
+    public async Task An_escrowed_ledger_matches_the_onchain_root()
+    {
+        await RegisterAsync();
+        var day = _f.Publish(DayOne);
+        await _client.PostAsync(_registryId, day.Statement, _f.Bank.Keys, Cancel);
+
+        var recovery = await RecoverAsync();
+        recovery.Report.Status.ShouldBe(ReportStatus.Pass);
+        Check(recovery.Report, "chain.statement_match").Outcome.ShouldBe(CheckOutcome.Pass);
+        Check(recovery.Report, "chain.finality").Outcome.ShouldBe(CheckOutcome.PendingOnchain);
+
+        // Rebuild the tree from the recovered ledger and compare it with the registry directly.
+        var secret = new PipeEscrowFormat().Read(EscrowCipher.Open(day.Escrow, _f.EscrowKey)).Manifest.DailySecret;
+        var tree = MerkleSumTree.Build(new TreeContext(PublisherFixture.ProgramId, DayOne.Text), secret.Span, recovery.Ledger!, day.Statement.Tree.TreeSize);
+        var onchain = await _client.FindStatementAsync(_registryId, 0, finalized: false, Cancel);
+        Hex.Encode(tree.Commitment.RootHash.Span).ShouldBe(onchain!.RootHash);
+        tree.Commitment.RootSum.ShouldBe(onchain.RootSum);
+    }
+
+    [Fact]
+    public async Task An_escrowed_ledger_that_is_not_onchain_is_not_restored()
+    {
+        _f.Publish(DayOne);
+        var recovery = await RecoverAsync();
+        Check(recovery.Report, "chain.program").Outcome.ShouldBe(CheckOutcome.Fail);
+        recovery.Ledger.ShouldBeNull();
+
+        await RegisterAsync();
+        recovery = await RecoverAsync();
+        Check(recovery.Report, "chain.statement_match").Detail.ShouldContain("not onchain");
+        recovery.Ledger.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task An_escrowed_ledger_with_another_onchain_statement_is_not_restored()
+    {
+        await RegisterAsync();
+        await PublishAndPostAsync(DayOne);
+        Directory.Delete(_f.Folders.PublicOut, recursive: true);
+        Directory.Delete(_f.Folders.ProofsOut, recursive: true);
+        Directory.Delete(_f.Folders.EscrowOut, recursive: true);
+        _f.Publish(DayOne, ledger: [new("cus_000001", 1)]);
+
+        var recovery = await RecoverAsync();
+        Check(recovery.Report, "chain.statement_match").Detail.ShouldContain("differs");
+        Check(recovery.Report, "escrow.root_match").Outcome.ShouldBe(CheckOutcome.Pass);
+        recovery.Ledger.ShouldBeNull();
     }
 
     private sealed class HidingReader(IRegistryReader inner) : IRegistryReader

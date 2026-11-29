@@ -12,7 +12,7 @@ internal static class SafeFiles
         {
             if (File.Exists(path))
             {
-                throw new PobException(ErrorCodes.PublishExists, $"{path} already exists. Published files are never overwritten.");
+                throw new PobException(ErrorCodes.PublishExists, $"{path} already exists. Existing files are never overwritten.");
             }
         }
     }

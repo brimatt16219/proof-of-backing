@@ -454,6 +454,8 @@ Because the manifest includes the day's `daily_secret`, a trustee can rebuild th
 
 `pob escrow open` decrypts with the recipient's private key, rebuilds the Merkle sum tree from the records and the `daily_secret`, and confirms the rebuilt root equals the statement's root. A matching root proves the escrowed ledger is the same ledger customers verified against.
 
+The statement is found by the bundle's cutoff, and its log entry, checkpoint, signature and compact signature are checked first. With `--rpc` and `--registry` the statement must also equal the onchain one. The check reads only the signed statement and the records; it never reports customer data. The ledger is written to `ledger.csv`, with the report in `report.json`, only when every check passes (ADR 0014). A plaintext is at most 120,000,000 bytes.
+
 ### Regulatory mapping
 
 The FDIC's 2024 proposal (12 CFR Part 375) would require a standardized pipe-delimited beneficial-ownership file defined in its Appendix A. Because that rule was still a proposal as of September 2026, v0.1 keeps its own minimal format behind an `IEscrowFormat` interface, so a Part 375 exporter can be added once a final rule fixes the fields (section 14).
@@ -612,7 +614,7 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 | `pob audit --escrow <bundle> --key <pem> --public-dir <dir>` | Auditor mode: decrypts escrow, checks unique accounts, rebuilds the root, recomputes totals |
 | `pob witness cosign --program <id> --public-dir <dir or url> --state <file> --key <pem> --id <witness_id> --out <dir> --evidence-out <dir>` | Optional witness mode (section 6): co-signs or writes fork evidence |
 | `pob witness check-evidence --evidence <file> --fintech-jwks <file>` | Checks that fork evidence proves a fork |
-| `pob escrow open --bundle <file> --key <pem> --public-dir <dir> --out <dir>` | Decrypts and runs the recovery check |
+| `pob escrow open --bundle <file> --key <pem> --public-dir <dir or url> --out <dir> [--rpc <url> --registry <addr>]` | Decrypts, runs the recovery check and restores the ledger |
 | `pob bank-sim serve --state <file> --port <n>` | Starts the simulated bank |
 | `pob demo run --scenario <name> --days <n> --out <dir> [--rpc <url>]` | Generates a full multi-day scenario, posting to a local Anvil chain by default |
 | `pob vectors generate --out <dir>` and `pob vectors check --dir <dir>` | Creates and checks the shared, deterministic test vectors |

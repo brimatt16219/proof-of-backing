@@ -82,4 +82,27 @@ public sealed class KeyStoreTests : IDisposable
     {
         Should.Throw<FileNotFoundException>(() => new PemFileKeyStore().OpenSigner(Path.Combine(_dir, "none.pem")));
     }
+
+    [Fact]
+    public void Key_agreement_keys_open_only_on_p256()
+    {
+        string Save(string name, string pem)
+        {
+            var path = Path.Combine(_dir, name);
+            File.WriteAllText(path, pem);
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
+            return path;
+        }
+
+        using var p256 = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        using var opened = PemFileKeyStore.OpenEcdh(Save("p256.pem", p256.ExportPkcs8PrivateKeyPem()));
+        opened.ExportSubjectPublicKeyInfo().ShouldBe(p256.ExportSubjectPublicKeyInfo());
+
+        using var p384 = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
+        Should.Throw<PobException>(() => PemFileKeyStore.OpenEcdh(Save("p384.pem", p384.ExportPkcs8PrivateKeyPem()))).Code.ShouldBe(ErrorCodes.FormatKey);
+        Should.Throw<PobException>(() => PemFileKeyStore.OpenEcdh(Save("bad.pem", "not a key"))).Code.ShouldBe(ErrorCodes.FormatKey);
+    }
 }

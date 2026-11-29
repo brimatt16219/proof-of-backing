@@ -18,6 +18,7 @@ internal static class PobApp
             ChainCommands.Build(context),
             VerifyCommands.Build(context),
             WitnessCommands.Build(context),
+            EscrowCommands.Build(context),
         };
 
     /// <summary>

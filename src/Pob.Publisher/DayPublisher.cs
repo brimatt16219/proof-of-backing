@@ -99,7 +99,7 @@ public sealed class DayPublisher(TimeProvider clock, IEntropySource entropy)
         SafeFiles.RequireNew([.. files.Select(f => f.Path), escrow, proofs]);
         if (Directory.Exists(proofs))
         {
-            throw new PobException(ErrorCodes.PublishExists, $"{proofs} already exists. Published files are never overwritten.");
+            throw new PobException(ErrorCodes.PublishExists, $"{proofs} already exists. Existing files are never overwritten.");
         }
 
         // Private files first, then public ones. The log entry is last, so the day exists only once everything else does.

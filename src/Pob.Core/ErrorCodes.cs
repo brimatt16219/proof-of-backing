@@ -89,10 +89,13 @@ public static class ErrorCodes
     /// <summary>An escrow bundle does not decrypt or its contents are malformed.</summary>
     public const string EscrowDecrypt = "escrow.decrypt";
 
+    /// <summary>The ledger is too large for one escrow bundle.</summary>
+    public const string EscrowTooLarge = "escrow.too_large";
+
     /// <summary>A publish input does not belong to the program and day.</summary>
     public const string PublishInput = "publish.input";
 
-    /// <summary>An output file already exists. Published files are never overwritten.</summary>
+    /// <summary>An output file already exists. Existing files are never overwritten.</summary>
     public const string PublishExists = "publish.exists";
 
     /// <summary>The cutoff is in the future or not after the previous one.</summary>
