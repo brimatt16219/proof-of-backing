@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "warn-coverage",
+  "description": "Coverage is below 100 percent but not below the floor.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "a557f87e0583cbd1df756b8bcdca8cd4043c7f45d1c87f55d42426e6c92777f7"
+}

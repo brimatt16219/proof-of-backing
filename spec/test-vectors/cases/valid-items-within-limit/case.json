@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-items-within-limit",
+  "description": "Reconciling items within the policy limit.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "fe659b87a63109a9965e716571cc111b38c546b308f51f96232c38cd687f49e1"
+}

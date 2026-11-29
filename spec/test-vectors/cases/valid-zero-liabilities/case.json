@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-zero-liabilities",
+  "description": "Nobody is owed anything.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "634093fd6ca8158d8df7efdf7b4f86e22c9f4f6602e342a296c2d8dc35d18fca"
+}

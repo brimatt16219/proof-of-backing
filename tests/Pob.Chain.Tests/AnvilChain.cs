@@ -55,6 +55,12 @@ internal sealed class AnvilChain : IAsyncDisposable
 
     public Task MineAsync(int blocks) => RequestAsync("anvil_mine", string.Create(CultureInfo.InvariantCulture, $"[\"0x{blocks:x}\"]"));
 
+    /// <summary>Remembers the state, for <see cref="RevertAsync"/>.</summary>
+    public async Task<string> SnapshotAsync() => (await RequestAsync("evm_snapshot", "[]")).GetString()!;
+
+    /// <summary>Goes back to a remembered state. A snapshot works once.</summary>
+    public Task RevertAsync(string snapshot) => RequestAsync("evm_revert", $"[\"{snapshot}\"]");
+
     public async ValueTask DisposeAsync()
     {
         if (!_process.HasExited)
@@ -66,12 +72,13 @@ internal sealed class AnvilChain : IAsyncDisposable
         _client.Dispose();
     }
 
-    private async Task RequestAsync(string method, string parameters)
+    private async Task<JsonElement> RequestAsync(string method, string parameters)
     {
         using var content = new StringContent($"{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"{method}\",\"params\":{parameters}}}", Encoding.UTF8, "application/json");
         using var response = await _client.PostAsync(Rpc, content);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         doc.RootElement.TryGetProperty("error", out _).ShouldBeFalse(method);
+        return doc.RootElement.GetProperty("result").Clone();
     }
 
     private static string FindAnvil()

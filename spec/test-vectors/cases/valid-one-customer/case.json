@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-one-customer",
+  "description": "One customer in a tree of one leaf, so the path is empty.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 1,
+  "daily_secret": "fb335dba2d9bd3ea8cae18e3b46f76a577d2d0e5ef1f21534bbdf949262bb35a"
+}

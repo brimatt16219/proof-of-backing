@@ -110,8 +110,11 @@ internal static class LogChecks
             }
         }
         var count = WitnessQuorum.Count(checkpoint, witnesses, found);
-        report.Require("log.witness_quorum", count >= needed, Text($"{count} of {needed} required witnesses co-signed checkpoint {checkpoint.Seq}."));
+        report.Require("log.witness_quorum", count >= needed, QuorumDetail(count, needed, checkpoint.Seq));
     }
+
+    /// <summary>The detail of the quorum check.</summary>
+    public static string QuorumDetail(int count, int needed, long seq) => Text($"{count} of {needed} required witnesses co-signed checkpoint {seq}.");
 
     private static async Task<SignedCheckpoint> LatestAsync(IPublicSource files, string programId, Jwks keys, CancellationToken cancellationToken) =>
         SignedCheckpoint.Open(

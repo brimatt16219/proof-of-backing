@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "warn-published-late",
+  "description": "Published more than 36 hours after the cutoff.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-17T13:00:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "e9013dce802b014a252dcf2384e5aa978fe670114c573713d1beeab183ed4308"
+}

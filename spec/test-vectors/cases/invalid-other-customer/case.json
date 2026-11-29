@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "invalid-other-customer",
+  "description": "The proof belongs to another customer.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000003",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "cae55fbce52c6773d2ac071c7b7afcd2b6f3481bc2583bd442de571334188773"
+}

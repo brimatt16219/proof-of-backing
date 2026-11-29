@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "warn-future",
+  "description": "Verified before the cutoff.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-15T12:00:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "cd1acbf01f19d751ed24c31cc4da91860521263a09886f41b08229bcec471590"
+}

@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-four-customers",
+  "description": "A power of two: four customers and no padding.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000004",
+  "quorum": 0,
+  "min_tree_size": 1,
+  "daily_secret": "348bb39ee5251eeaabb3e303d903b5493f38641906e2675c642fa8d207b5f1c1"
+}

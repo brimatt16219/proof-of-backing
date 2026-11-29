@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "fail-no-cash",
+  "description": "The bank holds nothing.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "b347f9fc7ba718cd6d5a792fb63cccdbafdd71be144fa764d590e9e85519409d"
+}

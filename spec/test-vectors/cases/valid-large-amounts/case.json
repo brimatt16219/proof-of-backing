@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-large-amounts",
+  "description": "Amounts near 2^62 that still fit.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "591a3d5444eb45997f25a68f6e7cb161212e901f09c03e84d5ca1c86322724ab"
+}

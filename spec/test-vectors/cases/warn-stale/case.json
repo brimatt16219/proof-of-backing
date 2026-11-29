@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "warn-stale",
+  "description": "Verified more than 72 hours after the cutoff.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-19T00:00:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "dbd0fd77a643e8c55bc1957ec951d4df5d9b0a6d1d6b7d1fa971cdb4434880f5"
+}

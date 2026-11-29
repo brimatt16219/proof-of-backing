@@ -51,16 +51,24 @@ public static class StatementVerifier
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(settings);
         var report = new ReportBuilder();
-        var (statement, kid) = Open(report, statementJws, files.FintechKeys);
-        if (statement is not null)
-        {
-            CheckCompact(report, statement, kid, files.FintechKeys);
-            CheckContent(report, statement, files);
-            CheckStatus(report, statement, settings.LocalPolicy);
-            CheckTimeliness(report, statement);
-            CheckStaleness(report, statement, settings.Now);
-        }
+        CheckAll(report, statementJws, files, settings);
         return report.Build(settings.Now, ProtocolVersion.DotnetVerifier);
+    }
+
+    /// <summary>Runs every check of a statement. Returns null when it cannot be opened.</summary>
+    internal static Statement? CheckAll(ReportBuilder report, string statementJws, ProgramFiles files, VerifySettings settings)
+    {
+        var (statement, kid) = Open(report, statementJws, files.FintechKeys);
+        if (statement is null)
+        {
+            return null;
+        }
+        CheckCompact(report, statement, kid, files.FintechKeys);
+        CheckContent(report, statement, files);
+        CheckStatus(report, statement, settings.LocalPolicy);
+        CheckTimeliness(report, statement);
+        CheckStaleness(report, statement, settings.Now);
+        return statement;
     }
 
     /// <summary>Verifies the JWS and parses the payload.</summary>

@@ -13,7 +13,7 @@ public sealed class GlobalOptionTests : IDisposable
     private static readonly string[] Commands =
     [
         "audit", "bank-sim serve", "chain approve-program", "chain deploy", "chain post", "chain register-bank", "chain register-program",
-        "escrow open", "keys generate", "program init", "publish", "verify log", "verify onchain", "verify proof", "verify statement",
+        "escrow open", "keys generate", "program init", "publish", "vectors check", "vectors generate", "verify log", "verify onchain", "verify proof", "verify statement",
         "witness check-evidence", "witness cosign",
     ];
 

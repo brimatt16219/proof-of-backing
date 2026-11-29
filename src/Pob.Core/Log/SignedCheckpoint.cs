@@ -82,6 +82,25 @@ public static class WitnessQuorum
         return keys.Count;
     }
 
+    /// <summary>
+    /// Counts known witnesses with a valid co-signature of exactly this checkpoint, when it is not known which co-signature is whose.
+    /// </summary>
+    /// <param name="checkpoint">The verified checkpoint.</param>
+    /// <param name="witnesses">The witnesses the verifier knows.</param>
+    /// <param name="cosignatures">Co-signatures as JWS compact strings.</param>
+    public static int Count(Checkpoint checkpoint, IEnumerable<ProgramWitness> witnesses, IReadOnlyList<string> cosignatures)
+    {
+        ArgumentNullException.ThrowIfNull(checkpoint);
+        ArgumentNullException.ThrowIfNull(witnesses);
+        ArgumentNullException.ThrowIfNull(cosignatures);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var witness in witnesses)
+        {
+            keys.UnionWith(cosignatures.Select(jws => SigningKey(checkpoint, witness, jws)).OfType<string>().Take(1));
+        }
+        return keys.Count;
+    }
+
     private static string? SigningKey(Checkpoint checkpoint, ProgramWitness witness, string jws)
     {
         var result = PobJws.Verify(jws, JwsTypes.Cosignature, witness.Jwks);

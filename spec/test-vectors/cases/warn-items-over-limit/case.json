@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "warn-items-over-limit",
+  "description": "Reconciling items are over the policy limit.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "db9ca84ebac409f8fbadb0f458fbf20f1e6c9b83f4b09363fada4b94bd48c958"
+}

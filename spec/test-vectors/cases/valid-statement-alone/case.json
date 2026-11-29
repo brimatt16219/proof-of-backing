@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-statement-alone",
+  "description": "A statement without a proof.",
+  "kind": "statement",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "c8899db588249c5c45f1d8123ee73659051747e78c266669970709126d352c59"
+}

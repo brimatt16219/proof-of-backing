@@ -1,3 +1,4 @@
+using System.Numerics;
 using Nethereum.ABI.FunctionEncoding.Attributes;
 using Nethereum.Contracts;
 
@@ -254,4 +255,43 @@ internal sealed class AddressOutput : IFunctionOutputDTO
 {
     [Parameter("address", "", 1)]
     public string Value { get; set; } = string.Empty;
+}
+
+[Function("verifyInclusion", "bool")]
+internal sealed class VerifyInclusionMessage : FunctionMessage
+{
+    [Parameter("bytes32", "registryId", 1)]
+    public byte[] RegistryId { get; set; } = [];
+
+    [Parameter("uint64", "seq", 2)]
+    public ulong Seq { get; set; }
+
+    [Parameter("bytes32", "leafHash", 3)]
+    public byte[] LeafHash { get; set; } = [];
+
+    [Parameter("uint64", "leafSum", 4)]
+    public ulong LeafSum { get; set; }
+
+    [Parameter("uint256", "index", 5)]
+    public BigInteger Index { get; set; }
+
+    [Parameter("tuple[]", "path", 6, "PathStep")]
+    public List<PathStepTuple> Path { get; set; } = [];
+}
+
+[Struct("PathStep")]
+internal sealed class PathStepTuple
+{
+    [Parameter("bytes32", "hash", 1)]
+    public byte[] Hash { get; set; } = [];
+
+    [Parameter("uint64", "sum", 2)]
+    public ulong Sum { get; set; }
+}
+
+[FunctionOutput]
+internal sealed class BoolOutput : IFunctionOutputDTO
+{
+    [Parameter("bool", 1)]
+    public bool Value { get; set; }
 }

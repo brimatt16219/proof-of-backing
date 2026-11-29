@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "invalid-coverage-number",
+  "description": "The stored coverage is wrong. The contract recomputes it and never sees the stored one.",
+  "kind": "inclusion",
+  "chain": "not_applicable",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "cae55fbce52c6773d2ac071c7b7afcd2b6f3481bc2583bd442de571334188773"
+}

@@ -1,0 +1,128 @@
+{
+  "as_of": "2026-01-15T23:59:59-05:00",
+  "checks": [
+    {
+      "detail": "",
+      "id": "statement.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "Statement 0: The statement differs from the program description.",
+      "id": "statement.program",
+      "result": "fail"
+    },
+    {
+      "detail": "",
+      "id": "attestation.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.binding",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.freshness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.accounts",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.math",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.coverage",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.limit",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.timeliness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.staleness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.statement",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.account",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.path_length",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.leaf_index",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.overflow",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.root_match",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "log.checkpoint",
+      "result": "pass"
+    }
+  ],
+  "coverage_bps_uncapped": 10000,
+  "program_id": "acme-pay-checking",
+  "statement_id": "9966f92c5a5e4bdfff1f9a1a45f3914a1c9e9109a3cf008e58f7acfb007224a9",
+  "status": "INVALID",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-16T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}

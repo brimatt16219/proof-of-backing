@@ -1,0 +1,108 @@
+{
+  "as_of": "2026-01-15T23:59:59-05:00",
+  "checks": [
+    {
+      "detail": "",
+      "id": "statement.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.program",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.binding",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.freshness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.accounts",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.math",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.coverage",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.limit",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.timeliness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.staleness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.statement",
+      "result": "pass"
+    },
+    {
+      "detail": "The path length does not match the tree size.",
+      "id": "proof.path_length",
+      "result": "fail"
+    },
+    {
+      "detail": "",
+      "id": "log.checkpoint",
+      "result": "pass"
+    }
+  ],
+  "coverage_bps_uncapped": 10000,
+  "program_id": "acme-pay-checking",
+  "statement_id": "79fb5d39795fe4cab426a795d20574da6fd939ce1c9ebb8e9df458b28c885346",
+  "status": "INVALID",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-16T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}

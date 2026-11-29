@@ -1,0 +1,108 @@
+{
+  "as_of": "2026-01-15T23:59:59-05:00",
+  "checks": [
+    {
+      "detail": "",
+      "id": "statement.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "Statement 0: The statement differs from the program description.",
+      "id": "statement.program",
+      "result": "fail"
+    },
+    {
+      "detail": "",
+      "id": "attestation.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.binding",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.freshness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.accounts",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.math",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.coverage",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.limit",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.timeliness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.staleness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.format",
+      "result": "pass"
+    },
+    {
+      "detail": "The proof is for another program, cutoff or statement.",
+      "id": "proof.statement",
+      "result": "fail"
+    },
+    {
+      "detail": "The proof is for another customer.",
+      "id": "proof.account",
+      "result": "fail"
+    },
+    {
+      "detail": "",
+      "id": "log.checkpoint",
+      "result": "pass"
+    }
+  ],
+  "coverage_bps_uncapped": 10000,
+  "program_id": "other-program",
+  "statement_id": "8fd208e7bbf2ae1c998d0c4c26337a39c760ec71512e6fd6614dafde98facf52",
+  "status": "INVALID",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-16T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}

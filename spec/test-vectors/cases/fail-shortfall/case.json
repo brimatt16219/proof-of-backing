@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "fail-shortfall",
+  "description": "Customers are owed more than the bank holds.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "caec0d77f1f475a933d91da8014ebbc347be7511491b48b9c016d68b740f8aff"
+}

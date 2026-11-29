@@ -1,0 +1,18 @@
+{
+  "as_of": null,
+  "checks": [
+    {
+      "detail": "typ must be pob-statement\u002Bjws.",
+      "id": "statement.signature",
+      "result": "fail"
+    }
+  ],
+  "coverage_bps_uncapped": null,
+  "program_id": null,
+  "statement_id": null,
+  "status": "INVALID",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-16T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}

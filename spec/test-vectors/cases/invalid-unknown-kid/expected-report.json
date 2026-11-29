@@ -1,0 +1,18 @@
+{
+  "as_of": null,
+  "checks": [
+    {
+      "detail": "Key urj3P_HitMYFbxwfLcCO_sA3mqXApvp7V5U8gQPUeZM is not in the trusted key set.",
+      "id": "statement.signature",
+      "result": "fail"
+    }
+  ],
+  "coverage_bps_uncapped": null,
+  "program_id": null,
+  "statement_id": null,
+  "status": "INVALID",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-16T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}

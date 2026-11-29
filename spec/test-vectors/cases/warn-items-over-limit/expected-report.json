@@ -1,0 +1,128 @@
+{
+  "as_of": "2026-01-15T23:59:59-05:00",
+  "checks": [
+    {
+      "detail": "",
+      "id": "statement.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.program",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.binding",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.freshness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.accounts",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.math",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.coverage",
+      "result": "pass"
+    },
+    {
+      "detail": "Reconciling items are 224 basis points of liabilities. The limit is 50.",
+      "id": "reconcile.limit",
+      "result": "warn"
+    },
+    {
+      "detail": "",
+      "id": "statement.timeliness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.staleness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.statement",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.account",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.path_length",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.leaf_index",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.overflow",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "proof.root_match",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "log.checkpoint",
+      "result": "pass"
+    }
+  ],
+  "coverage_bps_uncapped": 10000,
+  "program_id": "acme-pay-checking",
+  "statement_id": "553bdce7cbe617fe982915b4602a9b9fbd3b972f5facc99a8e4d81c9a821767f",
+  "status": "WARN",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-16T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}

@@ -1,0 +1,1 @@
+{"bank":{"bank_id":"example-bank","fbo_accounts":["FBO-001","FBO-002"]},"currency":"USD","fintech_id":"acme-pay","fintech_name":"Acme Pay","policy":{"max_reconciling_bps":50,"warn_floor_bps":9990},"program_id":"acme-pay-checking","typ":"pob.program-public","v":"pob/0.1","witnesses":[]}

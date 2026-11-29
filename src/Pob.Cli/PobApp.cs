@@ -26,6 +26,7 @@ internal static class PobApp
             WitnessCommands.Build(context),
             EscrowCommands.Build(context),
             BankSimCommands.Build(context),
+            VectorsCommands.Build(context),
             GlobalOptions.Json,
             GlobalOptions.Quiet,
             GlobalOptions.NoColor,

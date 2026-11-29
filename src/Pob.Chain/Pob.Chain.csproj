@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pob.Chain.Tests" />
+    <InternalsVisibleTo Include="Pob.Cli.Tests" />
   </ItemGroup>
 
 </Project>

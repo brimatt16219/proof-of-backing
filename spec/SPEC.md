@@ -648,7 +648,14 @@ verifyInclusion(input: {
   checkpointJws: string; cosignatures: string[]; witnessJwks: Record<string, Jwks>;
   quorum: number; program: ProgramPublic; fintechJwks: Jwks; bankJwks: Jwks; now: Date;
 }): Promise<VerificationReport>;
+
+verifyLog(input: {
+  programId: string; read: (path: string) => Promise<Uint8Array | null>;
+  fromSeq: number; quorum: number; now: Date;
+}): Promise<VerificationReport>;
 ```
+
+`checkpointJws` is the checkpoint of the statement's own log entry, which is rebuilt from the statement. `read` returns a file of the public layout, or null (ADR 0017).
 
 `now` is always passed in, never read from the clock inside the library, so results are reproducible.
 
@@ -674,7 +681,7 @@ verifyInclusion(input: {
 
 A directory of small, readable cases, each a folder with inputs, expected outputs and an `expected-report.json`. Valid cases: 1 customer, 3 customers, a power-of-two count, overdrawn customers, zero liabilities, reconciling items within and over the limit. Invalid cases: bad signature, wrong `kid`, wrong `as_of`, wrong program, tampered sibling hash, tampered sibling sum, shortened path, overflow, non-canonical JSON, unknown field, broken log chain, missing witness quorum.
 
-ECDSA signatures are randomized, so vectors are generated once with fixed keys stored in the vectors folder and then committed. `pob vectors check` recomputes every deterministic value and verifies every signature. Both the .NET and TypeScript test suites must run the full vector set and produce identical reports (CI compares them byte for byte after canonicalization).
+ECDSA signatures are randomized, so vectors are generated once with fixed keys stored in the vectors folder and then committed. `pob vectors check` recomputes every deterministic value and verifies every signature. Both the .NET and TypeScript test suites must run the full vector set and produce identical reports (CI compares them byte for byte after canonicalization, with `verifier` replaced by `pob-test-vectors`). The layout is in `spec/test-vectors/README.md` (ADR 0017).
 
 ### Demo scenarios (`pob demo run`)
 
@@ -695,7 +702,7 @@ All scenarios are seeded and deterministic (apart from signature bytes), run in 
 - Unit tests for every function and revert path in `BankDirectory`, `PobRegistry` and `MerkleSum`.
 - Fuzz tests: random statements and attestations; any single-field change must make `postStatement` revert.
 - Invariant tests: `seq` only increases by one, stored roots never change, and stored status always equals the status recomputed from stored totals.
-- Differential tests: every shared test vector is posted to a local Anvil chain and the contract's accept or reject decision must match the .NET verifier's.
+- Differential tests: every shared test vector is posted to a local Anvil chain and the contract's accept or reject decision must match the .NET verifier's on everything the contract can see (ADR 0017).
 - Precompile tests on a chain with the P-256 precompile (Anvil with the Osaka hardfork) and on one without it (fallback path).
 - Gas report (`forge test --gas-report`) recorded in the final report; Slither runs in CI with no high-severity findings.
 - The demo scenarios post to Anvil, so `synapse-drift` produces an onchain FAIL on day 10 and `split-view` is rejected by the contract.

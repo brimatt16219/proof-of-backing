@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-three-customers",
+  "description": "Three customers and one padding leaf.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "7344ea947f9a546579261400adb6e32b91193c26a479b27f705aa4319ce75f6c"
+}

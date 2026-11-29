@@ -1,0 +1,23 @@
+{
+  "as_of": null,
+  "checks": [
+    {
+      "detail": "pob.statement.extra is not allowed.",
+      "id": "statement.format",
+      "result": "fail"
+    },
+    {
+      "detail": "",
+      "id": "statement.signature",
+      "result": "pass"
+    }
+  ],
+  "coverage_bps_uncapped": null,
+  "program_id": null,
+  "statement_id": null,
+  "status": "INVALID",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-16T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}

@@ -91,7 +91,8 @@ public sealed class ProofVerifier(Func<string, IPublicSource> openProgram, IRegi
             : new ProofResult(result, statement, proof.Path.Balance, bankName);
     }
 
-    private static void CheckPath(ReportBuilder report, InclusionProof proof, string customerRef, Statement statement)
+    /// <summary>Checks the path from the customer's leaf to the statement's root.</summary>
+    internal static void CheckPath(ReportBuilder report, InclusionProof proof, string customerRef, Statement statement)
     {
         var code = InclusionVerifier.Check(proof.Path, statement.ProgramId, customerRef, statement.Tree);
         if (code is null)

@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-witness-quorum",
+  "description": "The listed witness co-signed the checkpoint.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 1,
+  "min_tree_size": 4,
+  "daily_secret": "522f1779f0a8484a3ae73cce226566861513ec218ece57bcb822db9a1cbb54f8"
+}

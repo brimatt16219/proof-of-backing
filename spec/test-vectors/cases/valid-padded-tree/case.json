@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-padded-tree",
+  "description": "Three customers in a tree of 1024 leaves.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_000001",
+  "quorum": 0,
+  "min_tree_size": 1024,
+  "daily_secret": "8c4224ee99cdebc0defeb2da5e1f3a569f5d1cc91f0bb46c90de1210695f1c49"
+}

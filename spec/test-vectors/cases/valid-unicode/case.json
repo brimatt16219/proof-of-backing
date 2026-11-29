@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "valid-unicode",
+  "description": "Text and customer references outside ASCII.",
+  "kind": "inclusion",
+  "chain": "accept",
+  "now": "2026-01-16T07:30:00-05:00",
+  "customer_ref": "cus_\u00E9\uD83D\uDE00",
+  "quorum": 0,
+  "min_tree_size": 4,
+  "daily_secret": "fbcf27c0d968b7cc78819c5c5beaf97e1f0d358a9c30e1dc128b1b8f90a1b605"
+}

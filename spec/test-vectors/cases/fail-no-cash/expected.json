@@ -1,0 +1,23 @@
+{
+  "program_key": "9ba453d39f265a11ad985e26a01eff8b81c98f7771ebdf45008e5ccd53e3afd2",
+  "fbo_keys": [
+    "f8c1579785c681ddcabaa17fd545d506b532696ad40953f6ea747dbccb61c61e",
+    "976713ec83376a2fae38a4e6ca4f65303ada9962bfc4754cd16ed601e2087fc7"
+  ],
+  "attestation_digests": [
+    "8b83ce0183ae6b73d943b2c5a07d46ca8b523c6770c3c431a47e08af9f16b85e",
+    "4c10b8d43200c3f9a6aac5e8717bc38de19ee2ae6e9f555882353d83bf9d6c2d"
+  ],
+  "account": "2ce9abd20313a00e0fc214d36a4cf674da7eade0bc2c1864b3d322cc42d5b82f",
+  "salt": "1fdec7737367eed86c0c61a8bd8d9d87b054ac7a5539b84e8ab6e4a5965945ed",
+  "leaf_hash": "811bb711a8a6a2bc1bddde84acebe37f422b3bc392bb47f637cbdb90967ce06d",
+  "leaf_index": 1,
+  "balance": "125000",
+  "root_hash": "e9a3b879806afb32458f419fbd42c69c58b0961809d539f8ec7f379f8b93d8ad",
+  "root_sum": "435000",
+  "tree_size": 4,
+  "receivables": "0",
+  "statement_digest": "b2583a495f08d69f8604cf3777a0c5baf9897cd5645a01eb232e32ca7a0a4a81",
+  "statement_id": "87dd7bfc3c07c5204ba94053a039714bf25d9581c8480445320b72a74fb3e4a7",
+  "entry_hash": "e8d1e33a1e027c7c2b79128d0c91328038462ee058a69d365bc741a705e05d75"
+}

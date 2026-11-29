@@ -6,6 +6,7 @@ using Pob.Core.Crypto;
 using Pob.Core.Formats;
 using Pob.Core.Keys;
 using Pob.Core.Onchain;
+using Pob.Core.Tree;
 
 namespace Pob.Chain;
 
@@ -105,11 +106,21 @@ public sealed class RegistryClient : IRegistryReader
     public async Task<string> PostAsync(string registryId, Statement statement, Jwks bankKeys, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(statement);
-        var attestations = new List<(byte[] FboKey, AttestationTuple Tuple)>();
+        var opened = new List<BankAttestation>();
         foreach (var jws in statement.Attestations)
         {
-            var (opened, failure) = AttestationVerifier.Open(jws, bankKeys);
-            var a = opened ?? throw new PobException(failure!.CheckId, failure.Detail);
+            var (attestation, failure) = AttestationVerifier.Open(jws, bankKeys);
+            opened.Add(attestation ?? throw new PobException(failure!.CheckId, failure.Detail));
+        }
+        return await SubmitAsync(registryId, statement, opened, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Posts without checking anything first, so that tests can see what the contract decides.</summary>
+    internal async Task<string> SubmitAsync(string registryId, Statement statement, IEnumerable<BankAttestation> opened, CancellationToken cancellationToken)
+    {
+        var attestations = new List<(byte[] FboKey, AttestationTuple Tuple)>();
+        foreach (var a in opened)
+        {
             attestations.Add((CompactKeys.ForFboAccount(a.FboAccountId), new AttestationTuple
             {
                 LedgerBalance = a.LedgerBalance.Value,
@@ -183,6 +194,25 @@ public sealed class RegistryClient : IRegistryReader
                 p.PostedAt,
                 p.CoverageBps,
                 (StatementStatus)p.Status);
+    }
+
+    /// <summary>
+    /// Asks the registry to fold an inclusion path against an accepted statement. The leaf hash is computed here from the salt, account and balance.
+    /// </summary>
+    public async Task<bool> VerifyInclusionAsync(string registryId, long seq, InclusionPath path, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var call = new VerifyInclusionMessage
+        {
+            RegistryId = Hex.Decode(registryId, 32),
+            Seq = (ulong)seq,
+            LeafHash = TreeHash.CustomerLeaf(path.Salt.Span, path.Account.Span, path.Balance),
+            LeafSum = path.Balance.Value,
+            Index = path.LeafIndex,
+            Path = [.. path.Path.Select(s => new PathStepTuple { Hash = s.Hash.ToArray(), Sum = s.Sum.Value })],
+        };
+        var output = await _connection.CallAsync<BoolOutput>(Registry, call.GetCallDataHex(), false, ContractArtifact.Registry, cancellationToken).ConfigureAwait(false);
+        return output?.Value ?? false;
     }
 
     private async Task<T?> ReadOrNullAsync<T>(string data, bool finalized, string missing, CancellationToken cancellationToken)

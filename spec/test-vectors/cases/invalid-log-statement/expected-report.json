@@ -1,0 +1,68 @@
+{
+  "as_of": null,
+  "checks": [
+    {
+      "detail": "",
+      "id": "statement.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "statement.program",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.format",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.signature",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.compact",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.binding",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.freshness",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "attestation.accounts",
+      "result": "pass"
+    },
+    {
+      "detail": "",
+      "id": "reconcile.math",
+      "result": "pass"
+    },
+    {
+      "detail": "Statement 1 is not the one in the log entry.",
+      "id": "log.statement",
+      "result": "fail"
+    },
+    {
+      "detail": "",
+      "id": "log.business_days",
+      "result": "pass"
+    }
+  ],
+  "coverage_bps_uncapped": 10000,
+  "program_id": "acme-pay-checking",
+  "statement_id": null,
+  "status": "INVALID",
+  "typ": "pob.verification-report",
+  "v": "pob/0.1",
+  "verified_at": "2026-01-20T07:30:00-05:00",
+  "verifier": "pob-test-vectors"
+}
