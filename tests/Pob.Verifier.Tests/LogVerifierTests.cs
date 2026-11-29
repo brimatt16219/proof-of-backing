@@ -1,4 +1,5 @@
 using System.Text;
+using Pob.Core.Compact;
 using Pob.Core.Files;
 using Pob.Core.Formats;
 using Pob.Core.Jws;
@@ -31,7 +32,7 @@ public sealed class LogVerifierTests : IDisposable
     }
 
     private Task<VerificationReport> VerifyAsync(long from = 0, string program = PublisherFixture.ProgramId, DateTimeOffset? now = null) =>
-        new LogVerifier(new FolderPublicSource(_f.ProgramFolder)).VerifyAsync(program, from, 0, null, now ?? Day(2).Value.AddHours(5), Cancel);
+        new LogVerifier(new FolderPublicSource(_f.ProgramFolder)).VerifyAsync(program, from, 0, null, new VerifySettings(now ?? Day(2).Value.AddHours(5)), Cancel);
 
     private string FileAt(string relative) => Path.Combine(_f.ProgramFolder, relative);
 
@@ -70,10 +71,14 @@ public sealed class LogVerifierTests : IDisposable
         var report = await VerifyAsync();
         report.Status.ShouldBe(ReportStatus.Pass);
         report.AsOf!.Text.ShouldBe(Day(2).Text);
+        report.StatementId.ShouldBe(Forger.Published(_f, 2).StatementId());
+        report.CoverageBpsUncapped.ShouldBe(10000);
         report.Checks.Select(c => c.Id).ShouldBe(
         [
-            "statement.format", "statement.signature", "statement.program", "log.format", "log.chain", "log.statement", "log.checkpoint",
-            "log.business_days", "log.posting_gap",
+            "statement.format", "statement.signature", "statement.compact", "statement.program",
+            "attestation.format", "attestation.signature", "attestation.compact", "attestation.binding", "attestation.freshness", "attestation.accounts",
+            "reconcile.math", "reconcile.coverage", "reconcile.limit", "statement.timeliness",
+            "log.format", "log.chain", "log.statement", "log.checkpoint", "log.business_days", "log.posting_gap",
         ]);
         (await VerifyAsync(2)).Status.ShouldBe(ReportStatus.Pass);
     }
@@ -205,5 +210,47 @@ public sealed class LogVerifierTests : IDisposable
     {
         (await VerifyAsync(now: Day(4).Value.AddHours(5))).Status.ShouldBe(ReportStatus.Warn);
         (await VerifyAsync(now: Day(8).Value.AddHours(5))).Status.ShouldBe(ReportStatus.Fail);
+    }
+
+    [Fact]
+    public async Task Unsound_statements_fail_on_any_day()
+    {
+        var published = Forger.Published(_f, 2);
+        Forger.Republish(_f, published with { FintechName = "Other Pay" });
+        await FailsAsync("statement.program");
+        Forger.Republish(_f, published with { Compact = new CompactSignature(published.Compact.Digest, published.Compact.S, published.Compact.R) });
+        await FailsAsync("statement.compact");
+        Forger.Republish(_f, published with { Attestations = [published.Attestations[0][..^6] + "AAAAAA"] });
+        PublishDays(3, 1);
+        (await VerifyAsync()).Checks.Single(c => c.Outcome == CheckOutcome.Fail).Detail.ShouldStartWith("Statement 2: ");
+    }
+
+    [Fact]
+    public async Task Coverage_is_unknown_when_the_newest_math_is_wrong()
+    {
+        var published = Forger.Published(_f, 2);
+        Forger.Republish(_f, Forger.Resign(_f, published with { Reconciliation = published.Reconciliation with { AdjustedCash = new Core.Amount(1) } }));
+        await FailsAsync("reconcile.math");
+        var report = await VerifyAsync();
+        report.CoverageBpsUncapped.ShouldBeNull();
+        report.Checks.ShouldNotContain(c => c.Id == "reconcile.coverage");
+    }
+
+    [Fact]
+    public async Task Coverage_is_that_of_the_newest_day()
+    {
+        _f.Clock.SetUtcNow(Day(3).Value.AddHours(2));
+        _f.Publish(Day(3), ledger: [new("cus_000001", 500000)]);
+        (await VerifyAsync(now: Day(3).Value.AddHours(5))).Status.ShouldBe(ReportStatus.Fail);
+        PublishDays(4, 1);
+        (await VerifyAsync(now: Day(4).Value.AddHours(5))).Status.ShouldBe(ReportStatus.Pass);
+    }
+
+    [Fact]
+    public async Task A_late_newest_statement_warns()
+    {
+        _f.Clock.SetUtcNow(Day(3).Value.AddHours(37));
+        _f.Publish(Day(3));
+        (await VerifyAsync(now: Day(3).Value.AddHours(38))).Checks.Single(c => c.Outcome == CheckOutcome.Warn && c.Id != "log.posting_gap").Id.ShouldBe("statement.timeliness");
     }
 }

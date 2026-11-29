@@ -358,6 +358,59 @@ public sealed class RegistryClientTests : IAsyncLifetime
         recovery.Ledger.ShouldBeNull();
     }
 
+    private async Task<ProofResult> VerifyProofAsync(IRegistryReader? reader = null)
+    {
+        var account = Hex.Encode(TreeHash.Account(PublisherFixture.ProgramId, "cus_000001"));
+        var file = await File.ReadAllBytesAsync(Path.Combine(_f.Folders.ProofsOut, PublisherFixture.ProgramId, "0", $"{account}.json"), Cancel);
+        return await new ProofVerifier(_ => new FolderPublicSource(_f.ProgramFolder), reader ?? _client)
+            .VerifyAsync(file, "cus_000001", new VerifySettings(DayOne.Value.AddHours(3)), Cancel);
+    }
+
+    [Fact]
+    public async Task A_customer_proof_is_checked_against_the_onchain_root()
+    {
+        await RegisterAsync();
+        var day = _f.Publish(DayOne);
+        var pending = await VerifyProofAsync();
+        pending.Report.Status.ShouldBe(ReportStatus.Pass);
+        Check(pending.Report, "chain.finality").Detail.ShouldContain("not posted yet");
+        Check(pending.Report, "log.business_days").Outcome.ShouldBe(CheckOutcome.Pass);
+        pending.Report.Checks.ShouldNotContain(c => c.Id == "chain.statement_match");
+
+        await _client.PostAsync(_registryId, day.Statement, _f.Bank.Keys, Cancel);
+        var posted = await VerifyProofAsync();
+        posted.Report.Status.ShouldBe(ReportStatus.Pass);
+        posted.Balance.ShouldBe(new Amount(125000));
+        Check(posted.Report, "chain.statement_match").Outcome.ShouldBe(CheckOutcome.Pass);
+        Check(posted.Report, "chain.program").Outcome.ShouldBe(CheckOutcome.Pass);
+        posted.Report.Checks.ShouldNotContain(c => c.Id == "log.business_days");
+
+        // The chain counts one statement but does not return it.
+        Check((await VerifyProofAsync(new HidingReader(_client))).Report, "chain.statement_match").Detail.ShouldContain("not onchain");
+    }
+
+    [Fact]
+    public async Task A_customer_proof_for_a_statement_that_differs_onchain_is_invalid()
+    {
+        await RegisterAsync();
+        await PublishAndPostAsync(DayOne);
+        Directory.Delete(_f.Folders.PublicOut, recursive: true);
+        Directory.Delete(_f.Folders.ProofsOut, recursive: true);
+        Directory.Delete(_f.Folders.EscrowOut, recursive: true);
+        _f.Publish(DayOne, ledger: [new("cus_000001", 1)]);
+
+        var result = await VerifyProofAsync();
+        result.Report.Checks.Single(c => c.Outcome == CheckOutcome.Fail).Id.ShouldBe("chain.statement_match");
+        result.Balance.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_customer_proof_of_an_unregistered_program_is_invalid()
+    {
+        _f.Publish(DayOne);
+        Check((await VerifyProofAsync()).Report, "chain.program").Outcome.ShouldBe(CheckOutcome.Fail);
+    }
+
     private sealed class HidingReader(IRegistryReader inner) : IRegistryReader
     {
         public Task<OnchainProgram?> FindProgramAsync(string registryId, CancellationToken cancellationToken) => inner.FindProgramAsync(registryId, cancellationToken);

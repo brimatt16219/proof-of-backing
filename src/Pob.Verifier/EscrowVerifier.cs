@@ -1,12 +1,9 @@
-using System.Globalization;
 using System.Security.Cryptography;
-using System.Text;
 using Pob.Core;
 using Pob.Core.Escrow;
 using Pob.Core.Files;
 using Pob.Core.Formats;
 using Pob.Core.Keys;
-using Pob.Core.Log;
 using Pob.Core.Onchain;
 using Pob.Core.Reports;
 using Pob.Core.Tree;
@@ -18,6 +15,12 @@ namespace Pob.Verifier;
 /// <param name="Ledger">The recovered ledger, or null unless every check passed.</param>
 public sealed record EscrowRecovery(VerificationReport Report, IReadOnlyList<LedgerEntry>? Ledger);
 
+/// <summary>The result of an audit.</summary>
+/// <param name="Report">The report. It holds no customer data.</param>
+/// <param name="Statement">The audited statement, or null when it was not found.</param>
+/// <param name="Customers">The number of escrowed customers, or null when the bundle could not be read.</param>
+public sealed record AuditResult(VerificationReport Report, Statement? Statement, int? Customers);
+
 /// <summary>
 /// Decrypts an escrow bundle and proves that it holds the ledger behind a published statement (spec section 7).
 /// </summary>
@@ -26,102 +29,87 @@ public sealed record EscrowRecovery(VerificationReport Report, IReadOnlyList<Led
 /// <param name="reader">The registry to compare with as well, or null.</param>
 public sealed class EscrowVerifier(IPublicSource files, IEscrowFormat format, IRegistryReader? reader = null)
 {
-    private static readonly string[] CheckedByTheLog =
-        ["statement.format", "statement.signature", "log.format", "log.chain", "log.statement", "log.checkpoint"];
+    /// <summary>The bank's keys from its own address, or null for the published mirror.</summary>
+    public Jwks? BankKeys { get; init; }
 
     /// <summary>Runs the recovery check.</summary>
     /// <param name="bundle">The bundle.</param>
     /// <param name="recipientKey">The escrow agent's private key.</param>
     /// <param name="now">The time of the check.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
+    /// <exception cref="PobException">When the program description or keys cannot be read.</exception>
     public async Task<EscrowRecovery> OpenAsync(EscrowBundle bundle, ECDiffieHellman recipientKey, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var (report, _, ledger) = await RunAsync(bundle, recipientKey, now, null, cancellationToken).ConfigureAwait(false);
+        return new EscrowRecovery(report, report.Status == ReportStatus.Pass ? ledger : null);
+    }
+
+    /// <summary>
+    /// Auditor mode: the recovery check, and the full check of the statement with its attestations, math and status.
+    /// Staleness is not checked, because audits look at past days.
+    /// </summary>
+    /// <param name="bundle">The bundle.</param>
+    /// <param name="recipientKey">The escrow agent's private key.</param>
+    /// <param name="settings">The settings.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <exception cref="PobException">When the program description or keys cannot be read.</exception>
+    public async Task<AuditResult> AuditAsync(EscrowBundle bundle, ECDiffieHellman recipientKey, VerifySettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var (report, statement, ledger) = await RunAsync(bundle, recipientKey, settings.Now, settings, cancellationToken).ConfigureAwait(false);
+        return new AuditResult(report, statement, ledger?.Length);
+    }
+
+    private async Task<(VerificationReport Report, Statement? Statement, LedgerEntry[]? Ledger)> RunAsync(
+        EscrowBundle bundle,
+        ECDiffieHellman recipientKey,
+        DateTimeOffset now,
+        VerifySettings? audit,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(bundle);
         ArgumentNullException.ThrowIfNull(recipientKey);
         var header = bundle.Header;
         var report = new ReportBuilder { ProgramId = header.ProgramId, AsOf = header.AsOf };
+        Statement? statement = null;
         LedgerEntry[]? ledger = null;
         try
         {
-            var keys = await ReadKeysAsync(PublicPaths.FintechJwks, cancellationToken).ConfigureAwait(false);
-            var day = await FindDayAsync(header, keys, cancellationToken).ConfigureAwait(false);
-            report.StatementId = day.Statement.StatementId();
-            CheckStatement(report, bundle, day, keys);
+            var keys = ProgramFiles.ParseKeys(await files.ReadAsync(PublicPaths.FintechJwks, cancellationToken).ConfigureAwait(false));
+            var day = await LogChecks.FindAsync(files, header.ProgramId, keys, e => e.AsOf.Text == header.AsOf.Text, header.AsOf, cancellationToken).ConfigureAwait(false)
+                ?? throw new PobException("escrow.bundle_hash", $"No published statement has the cutoff {header.AsOf.Text}.");
+            statement = day.Statement;
+            report.StatementId = statement.StatementId();
+            LogChecks.AddDayPasses(report);
+            StatementVerifier.CheckCompact(report, statement, day.Kid, keys);
+            if (audit is not null)
+            {
+                var program = await ProgramFiles.LoadAsync(files, BankKeys, cancellationToken).ConfigureAwait(false);
+                StatementVerifier.CheckContent(report, statement, program);
+                StatementVerifier.CheckStatus(report, statement, audit.LocalPolicy);
+                StatementVerifier.CheckTimeliness(report, statement);
+            }
+            CheckBundle(report, bundle, statement);
             if (reader is not null)
             {
-                await CheckOnchainAsync(report, reader, day.Statement, keys, cancellationToken).ConfigureAwait(false);
+                var program = await ProgramFiles.LoadAsync(files, BankKeys, cancellationToken).ConfigureAwait(false);
+                await OnchainVerifier.CheckOneAsync(report, reader, program, statement, mayBePending: false, cancellationToken).ConfigureAwait(false);
             }
-            ledger = Recover(report, bundle, recipientKey, day.Statement);
+            ledger = Recover(report, bundle, recipientKey, statement);
         }
         catch (PobException ex) when (CheckCatalog.Find(ex.Code) is not null)
         {
             report.Add(ex.Code, CheckOutcome.Fail, ex.Message);
         }
-        var result = report.Build(now, ProtocolVersion.DotnetVerifier);
-        return new EscrowRecovery(result, result.Status == ReportStatus.Pass ? ledger : null);
+        return (report.Build(now, ProtocolVersion.DotnetVerifier), statement, ledger);
     }
 
-    /// <summary>Finds the day by its cutoff, from the newest entry back, because a bundle has no sequence number.</summary>
-    private async Task<LogDay> FindDayAsync(EscrowHeader header, Jwks keys, CancellationToken cancellationToken)
+    private static void CheckBundle(ReportBuilder report, EscrowBundle bundle, Statement statement)
     {
-        var latest = SignedCheckpoint.Open(
-            Encoding.ASCII.GetString(await files.ReadAsync(PublicPaths.LatestCheckpoint, cancellationToken).ConfigureAwait(false)),
-            header.ProgramId,
-            keys).Payload;
-        var walker = new LogWalker(files, header.ProgramId, keys);
-        for (var seq = latest.Seq; seq >= 0; seq--)
-        {
-            var entry = await walker.ReadEntryAsync(seq, cancellationToken).ConfigureAwait(false);
-            if (entry.AsOf.Text == header.AsOf.Text)
-            {
-                return await walker.ReadDayAsync(seq, null, cancellationToken).ConfigureAwait(false);
-            }
-            if (entry.AsOf.Value < header.AsOf.Value)
-            {
-                break;
-            }
-        }
-        throw new PobException("escrow.bundle_hash", $"No published statement has the cutoff {header.AsOf.Text}.");
-    }
-
-    private static void CheckStatement(ReportBuilder report, EscrowBundle bundle, LogDay day, Jwks keys)
-    {
-        var statement = day.Statement;
-        foreach (var id in CheckedByTheLog)
-        {
-            report.Add(id, CheckOutcome.Pass);
-        }
-        var code = statement.Compact.Check(statement.ToCompact().Preimage(), keys.Find(day.Kid)!);
-        report.Require("statement.compact", code is null, $"The compact signature failed with {code}.");
-
         const string hash = "escrow.bundle_hash";
         report.Require(hash, bundle.BundleHash() == statement.Escrow.BundleHash, "The bundle is not the one named in the statement.");
         report.Require(hash, bundle.Header.RecipientKid == statement.Escrow.RecipientKid, "The statement names another recipient key.");
         report.Require(hash, bundle.Header.StatementDigest == Hex.Encode(statement.Compact.Digest.Span), "The bundle names another statement digest.");
-    }
-
-    private async Task CheckOnchainAsync(ReportBuilder report, IRegistryReader registry, Statement statement, Jwks fintechKeys, CancellationToken cancellationToken)
-    {
-        var bankKeys = await ReadKeysAsync(PublicPaths.BankJwks, cancellationToken).ConfigureAwait(false);
-        OnchainProgram program;
-        try
-        {
-            program = await ProgramLocator.FindAsync(registry, statement.ProgramId, fintechKeys, bankKeys, cancellationToken).ConfigureAwait(false);
-        }
-        catch (PobException ex) when (ex.Code == ErrorCodes.ChainProgram)
-        {
-            report.Add("chain.program", CheckOutcome.Fail, ex.Message);
-            return;
-        }
-        var seq = statement.Log.Seq;
-        if (await registry.FindStatementAsync(program.RegistryId, seq, finalized: false, cancellationToken).ConfigureAwait(false) is not { } onchain)
-        {
-            report.Add("chain.statement_match", CheckOutcome.Fail, Text($"Statement {seq} is not onchain."));
-            return;
-        }
-        report.Require("chain.statement_match", OnchainVerifier.Matches(statement, onchain, seq), Text($"Statement {seq} differs from the published one."));
-        var final = await registry.FindStatementAsync(program.RegistryId, seq, finalized: true, cancellationToken).ConfigureAwait(false);
-        report.Add("chain.finality", final is null ? CheckOutcome.PendingOnchain : CheckOutcome.Pass, Text($"Statement {seq} is not final yet."));
     }
 
     private LedgerEntry[]? Recover(ReportBuilder report, EscrowBundle bundle, ECDiffieHellman key, Statement statement)
@@ -194,9 +182,4 @@ public sealed class EscrowVerifier(IPublicSource files, IEscrowFormat format, IR
             CryptographicOperations.ZeroMemory(plaintext);
         }
     }
-
-    private async Task<Jwks> ReadKeysAsync(string path, CancellationToken cancellationToken) =>
-        Jwks.Parse(Encoding.UTF8.GetString(await files.ReadAsync(path, cancellationToken).ConfigureAwait(false)));
-
-    private static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 }

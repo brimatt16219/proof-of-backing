@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Pob.Chain.Tests;
+using Pob.Core;
 using Pob.Core.Crypto;
+using Pob.Core.Tree;
 using Pob.Publisher.Tests;
 
 namespace Pob.Cli.Tests;
@@ -98,6 +100,11 @@ public sealed partial class ChainCommandTests : IAsyncLifetime
             "--public-dir", _f.Folders.PublicOut, "--out", At("restored"), "--registry", registry);
         recovery.ShouldContain("PASS     chain.statement_match");
         recovery.ShouldContain("Restored 3 balances");
+
+        var proof = Directory.GetFiles(Path.Combine(_f.Folders.ProofsOut, PublisherFixture.ProgramId, "0"), $"{Hex.Encode(TreeHash.Account(PublisherFixture.ProgramId, "cus_000001"))}.json").Single();
+        var customer = await Succeed("verify", "proof", "--proof", proof, "--customer-ref", "cus_000001", "--public-dir", _f.Folders.PublicOut, "--registry", registry);
+        customer.ShouldContain("PASS     chain.statement_match");
+        customer.ShouldNotContain("Note:");
     }
 
     [Fact]

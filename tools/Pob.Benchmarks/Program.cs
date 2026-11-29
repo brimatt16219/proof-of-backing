@@ -1,10 +1,14 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Pob.Core.Attestations;
 using Pob.Core.Escrow;
 using Pob.Core.Formats;
 using Pob.Core.Keys;
+using Pob.Core.Reports;
 using Pob.Core.Tree;
+using Pob.Publisher;
+using Pob.Verifier;
 
 // Measures the 1,000,000-customer target in spec section 11. Exits with 1 when a target is missed.
 const int customers = 1_000_000;
@@ -64,6 +68,57 @@ var contents = format.Read(EscrowCipher.Open(EscrowBundle.Parse(bundle), agent))
 var open = clock.GetElapsedTime(start);
 failures += contents.Records.Count == customers ? 0 : 1;
 
+// The full customer check from files: the statement with its signatures, then the proof.
+using var fintech = EcdsaSigner.Generate();
+using var bank = EcdsaSigner.Generate();
+var program = new ProgramPublic
+{
+    ProgramId = context.ProgramId,
+    FintechId = "acme-pay",
+    FintechName = "Acme Pay",
+    Currency = "USD",
+    BankId = "example-bank",
+    FboAccounts = ["FBO-001"],
+    Witnesses = [],
+    Policy = Policy.Default,
+};
+var cash = tree.Commitment.RootSum;
+var draft = new AttestationDraft(program.BankId, "Example Bank, N.A.", program.ProgramId, "FBO-001", asOf, "USD", cash, asOf, "0011223344556677");
+start = clock.GetTimestamp();
+var day = DayBuilder.Build(
+    new DayInputs
+    {
+        Program = program,
+        MinTreeSize = MerkleSumTree.DefaultMinTreeSize,
+        AsOf = asOf,
+        PublishedAt = asOf,
+        Ledger = entries,
+        Attestations = [AttestationIssuer.Issue(draft, bank)],
+        AttestedBalances = [cash],
+        Items = [],
+        Position = LogPosition.Start,
+        DailySecret = secret,
+        EscrowRecipient = agentJwk,
+    },
+    fintech,
+    format);
+var publish = clock.GetElapsedTime(start);
+var files = new ProgramFiles(program, new Jwks([fintech.PublicKey]), new Jwks([bank.PublicKey]));
+var customerTotal = TimeSpan.Zero;
+var customerSlowest = TimeSpan.Zero;
+for (var i = 0; i < proofs; i++)
+{
+    var customer = entries[i * (customers / proofs)].CustomerRef;
+    var proofFile = day.Prove(customer).ToCanonicalJson();
+    start = clock.GetTimestamp();
+    var statement = StatementVerifier.Verify(day.StatementJws, files, new VerifySettings(asOf.Value));
+    var code = InclusionVerifier.Check(InclusionProof.Parse(proofFile).Path, program.ProgramId, customer, tree.Commitment);
+    var elapsed = clock.GetElapsedTime(start);
+    failures += statement.Status == ReportStatus.Pass && code is null ? 0 : 1;
+    customerTotal += elapsed;
+    customerSlowest = elapsed > customerSlowest ? elapsed : customerSlowest;
+}
+
 var output = string.Create(
     CultureInfo.InvariantCulture,
     $"""
@@ -72,7 +127,9 @@ var output = string.Create(
     Build: {build.TotalSeconds:F2} s (target below {buildTarget.TotalSeconds:F0} s)
     Verify one proof: {(total / proofs).TotalMicroseconds:F1} us average, {slowest.TotalMicroseconds:F1} us slowest of {proofs} (target below {verifyTarget.TotalSeconds:F0} s)
     Escrow: seal {seal.TotalSeconds:F2} s, open {open.TotalSeconds:F2} s, bundle {bundle.Length / 1048576.0:F0} MiB
+    Build a whole day: {publish.TotalSeconds:F2} s
+    Verify statement and proof: {(customerTotal / proofs).TotalMilliseconds:F2} ms average, {customerSlowest.TotalMilliseconds:F1} ms slowest of {proofs} (target below {verifyTarget.TotalSeconds:F0} s)
     Failures: {failures}
     """);
 Console.WriteLine(output);
-return failures == 0 && build < buildTarget && slowest < verifyTarget ? 0 : 1;
+return failures == 0 && build < buildTarget && slowest < verifyTarget && customerSlowest < verifyTarget ? 0 : 1;

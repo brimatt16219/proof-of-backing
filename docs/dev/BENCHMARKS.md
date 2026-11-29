@@ -17,7 +17,10 @@ Input: 1,000,000 customers, 1,048,576 leaves. Three runs.
 | Build the tree | below 30 s | 7.95 s to 9.77 s |
 | Verify one proof, average of 1,000 | below 1 s | 20 to 21 microseconds |
 | Verify one proof, slowest of 1,000 | below 1 s | 1.4 ms |
+| Verify statement and proof, average of 1,000 | below 1 s | 3.63 ms |
+| Verify statement and proof, slowest of 1,000 | below 1 s | 31.8 ms |
+| Build a whole day, without writing files | none | 11.78 s |
 
 Escrow of the same ledger has no target. Sealing took 4.75 s and opening 4.74 s. The bundle was 104 MiB.
 
-These proof runs time the tree part of proof verification only. Signature checks are added in piece 11, and the TypeScript numbers in piece 14.
+The first two proof rows time the tree part only. The statement rows also check every signature, the attestations and the math. The TypeScript numbers follow in piece 14.

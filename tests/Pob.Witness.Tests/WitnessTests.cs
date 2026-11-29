@@ -68,7 +68,7 @@ public sealed class WitnessTests : IDisposable
     }
 
     private Task<VerificationReport> VerifyAsync(int quorum, IReadOnlyList<ProgramWitness>? known = null) =>
-        new LogVerifier(new FolderPublicSource(_f.ProgramFolder)).VerifyAsync(PublisherFixture.ProgramId, 0, quorum, known, PublisherFixture.DayOne.Value.AddHours(5), Cancel);
+        new LogVerifier(new FolderPublicSource(_f.ProgramFolder)).VerifyAsync(PublisherFixture.ProgramId, 0, quorum, known, new VerifySettings(PublisherFixture.DayOne.Value.AddHours(5)), Cancel);
 
     [Fact]
     public async Task First_checkpoint_is_cosigned_and_counts_toward_the_quorum()

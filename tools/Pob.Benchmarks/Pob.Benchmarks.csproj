@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pob.Core\Pob.Core.csproj" />
+    <ProjectReference Include="..\..\src\Pob.Publisher\Pob.Publisher.csproj" />
+    <ProjectReference Include="..\..\src\Pob.Verifier\Pob.Verifier.csproj" />
   </ItemGroup>
 
 </Project>

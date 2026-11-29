@@ -5,11 +5,8 @@ using Pob.Core.Compact;
 using Pob.Core.Escrow;
 using Pob.Core.Files;
 using Pob.Core.Formats;
-using Pob.Core.Jws;
-using Pob.Core.Keys;
 using Pob.Core.Reports;
 using Pob.Core.Tree;
-using Pob.Publisher;
 using Pob.Publisher.Tests;
 
 namespace Pob.Verifier.Tests;
@@ -32,7 +29,7 @@ public sealed class EscrowVerifierTests : IDisposable
 
     private EscrowBundle Bundle(int seq = 0) => EscrowBundle.Parse(File.ReadAllBytes(BundlePath(seq)));
 
-    private Statement Published => Statement.Parse(JwsCompact.Parse(File.ReadAllText(FileAt(PublicPaths.Statement(0)))).PayloadBytes);
+    private Statement Published => Forger.Published(_f);
 
     private Task<EscrowRecovery> OpenAsync(EscrowBundle? bundle = null, ECDiffieHellman? key = null) =>
         new EscrowVerifier(new FolderPublicSource(_f.ProgramFolder), new PipeEscrowFormat())
@@ -47,19 +44,7 @@ public sealed class EscrowVerifierTests : IDisposable
         return recovery.Report.Checks.Single(c => c.Id == check && c.Outcome == CheckOutcome.Fail);
     }
 
-    /// <summary>Publishes day 0 again, signed by the fintech, with a changed statement.</summary>
-    private void Republish(Statement statement)
-    {
-        using var program = LoadedProgram.Load(_f.ConfigPath, new PemFileKeyStore());
-        var entry = LogEntry.Parse(File.ReadAllBytes(FileAt(PublicPaths.Entry(0)))) with { StatementId = statement.StatementId() };
-        var checkpoint = new Checkpoint(entry.ProgramId, 0, entry.EntryHash(), statement.PublishedAt).ToCanonicalJson();
-        File.WriteAllText(FileAt(PublicPaths.Statement(0)), PobJws.Sign(JwsTypes.Statement, statement.ToCanonicalJson(), program.Signer));
-        File.WriteAllBytes(FileAt(PublicPaths.Entry(0)), entry.ToCanonicalJson());
-        foreach (var path in new[] { PublicPaths.Checkpoint(0), PublicPaths.LatestCheckpoint })
-        {
-            File.WriteAllText(FileAt(path), PobJws.Sign(JwsTypes.Checkpoint, checkpoint, program.Signer));
-        }
-    }
+    private void Republish(Statement statement) => Forger.Republish(_f, statement);
 
     /// <summary>Plays a dishonest fintech: it escrows other contents and names that bundle in its signed statement.</summary>
     private EscrowBundle Forge(Func<string, string> change)
@@ -277,5 +262,51 @@ public sealed class EscrowVerifierTests : IDisposable
         var report = Encoding.UTF8.GetString((await OpenAsync(forged)).Report.ToCanonicalJson());
         report.ShouldNotContain("cus_");
         report.ShouldNotContain("125001");
+    }
+
+    [Fact]
+    public async Task Recovery_works_when_the_bank_part_of_the_statement_is_unsound()
+    {
+        var published = Published;
+        Republish(Forger.Resign(_f, published with { Attestations = [published.Attestations[0][..^6] + "AAAAAA"] }));
+        (await OpenAsync()).Ledger.ShouldBe(PublisherFixture.Ledger);
+        File.Delete(FileAt(PublicPaths.BankJwks));
+        (await OpenAsync()).Ledger.ShouldBe(PublisherFixture.Ledger);
+    }
+
+    private Task<AuditResult> AuditAsync(EscrowBundle? bundle = null, Policy? local = null) =>
+        new EscrowVerifier(new FolderPublicSource(_f.ProgramFolder), new PipeEscrowFormat())
+            .AuditAsync(bundle ?? Bundle(), _f.EscrowKey, new VerifySettings(PublisherFixture.DayOne.Value.AddDays(90), local), Cancel);
+
+    [Fact]
+    public async Task An_audit_checks_the_ledger_and_the_statement()
+    {
+        var audit = await AuditAsync();
+        audit.Report.Status.ShouldBe(ReportStatus.Pass);
+        audit.Customers.ShouldBe(3);
+        audit.Statement!.StatementId().ShouldBe(audit.Report.StatementId);
+        audit.Report.Checks.Select(c => c.Id).ShouldBe(
+        [
+            "statement.format", "statement.signature", "statement.compact", "statement.program",
+            "attestation.format", "attestation.signature", "attestation.compact", "attestation.binding", "attestation.freshness", "attestation.accounts",
+            "reconcile.math", "reconcile.coverage", "reconcile.limit", "statement.timeliness",
+            "log.format", "log.chain", "log.statement", "log.checkpoint",
+            "escrow.bundle_hash", "escrow.decrypt", "escrow.accounts_unique", "escrow.totals", "escrow.root_match",
+        ]);
+        (await AuditAsync(local: new Policy(10000, 0))).Report.Checks.ShouldContain(c => c.Id == "policy.local");
+    }
+
+    [Fact]
+    public async Task An_audit_fails_for_an_unsound_statement_or_ledger()
+    {
+        var forged = Forge(t => t.Replace("|125000\n", "|125001\n", StringComparison.Ordinal).Replace("|310000\n", "|309999\n", StringComparison.Ordinal));
+        (await AuditAsync(forged)).Report.Checks.Single(c => c.Outcome == CheckOutcome.Fail).Id.ShouldBe("escrow.root_match");
+
+        var published = Published;
+        Republish(Forger.Resign(_f, published with { Attestations = [published.Attestations[0][..^6] + "AAAAAA", published.Attestations[1]] }));
+        (await AuditAsync(forged)).Report.Checks.ShouldContain(c => c.Id == "attestation.signature" && c.Outcome == CheckOutcome.Fail);
+        var unknown = await AuditAsync(forged with { Header = forged.Header with { AsOf = PublisherFixture.DayTwo } });
+        unknown.Statement.ShouldBeNull();
+        unknown.Customers.ShouldBeNull();
     }
 }

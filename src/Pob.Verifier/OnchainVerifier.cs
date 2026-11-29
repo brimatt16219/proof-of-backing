@@ -17,11 +17,18 @@ namespace Pob.Verifier;
 /// </summary>
 public sealed class OnchainVerifier(IPublicSource files, IRegistryReader reader)
 {
+    /// <summary>The bank's keys from its own address, or null for the published mirror.</summary>
+    public Jwks? BankKeys { get; init; }
+
     /// <summary>Checks every accepted statement from <paramref name="fromSeq"/> on.</summary>
     public async Task<VerificationReport> VerifyAsync(string programId, long fromSeq, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var report = new ReportBuilder { ProgramId = programId };
-        var published = await LoadAsync(programId, cancellationToken).ConfigureAwait(false);
+        var published = await ProgramFiles.LoadAsync(files, BankKeys, cancellationToken).ConfigureAwait(false);
+        if (published.Program.ProgramId != programId)
+        {
+            throw new PobException(ErrorCodes.ChainProgram, $"The public files are for {published.Program.ProgramId}, not {programId}.");
+        }
         OnchainProgram program;
         try
         {
@@ -51,7 +58,49 @@ public sealed class OnchainVerifier(IPublicSource files, IRegistryReader reader)
         return report.Build(now, ProtocolVersion.DotnetVerifier);
     }
 
-    private static void CheckProgram(ReportBuilder report, Published published, OnchainProgram program)
+    /// <summary>
+    /// Compares one statement with the registry. Returns false when it is not onchain, which is pending when
+    /// <paramref name="mayBePending"/> is set and the registry has not reached its position yet.
+    /// </summary>
+    internal static async Task<bool> CheckOneAsync(
+        ReportBuilder report,
+        IRegistryReader reader,
+        ProgramFiles published,
+        Statement statement,
+        bool mayBePending,
+        CancellationToken cancellationToken)
+    {
+        OnchainProgram program;
+        try
+        {
+            program = await ProgramLocator.FindAsync(reader, statement.ProgramId, published.FintechKeys, published.BankKeys, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PobException ex) when (ex.Code == ErrorCodes.ChainProgram)
+        {
+            report.Add("chain.program", CheckOutcome.Fail, ex.Message);
+            return false;
+        }
+        CheckProgram(report, published, program);
+        var seq = statement.Log.Seq;
+        if (await reader.FindStatementAsync(program.RegistryId, seq, finalized: false, cancellationToken).ConfigureAwait(false) is not { } onchain)
+        {
+            if (mayBePending && seq >= program.Count)
+            {
+                report.Add("chain.finality", CheckOutcome.PendingOnchain, Text($"Statement {seq} is published but not posted yet."));
+            }
+            else
+            {
+                report.Add("chain.statement_match", CheckOutcome.Fail, Text($"Statement {seq} is not onchain."));
+            }
+            return false;
+        }
+        report.Require("chain.statement_match", Matches(statement, onchain, seq), Text($"Statement {seq} differs from the published one."));
+        var final = await reader.FindStatementAsync(program.RegistryId, seq, finalized: true, cancellationToken).ConfigureAwait(false);
+        report.Add("chain.finality", final is null ? CheckOutcome.PendingOnchain : CheckOutcome.Pass, Text($"Statement {seq} is not final yet."));
+        return true;
+    }
+
+    private static void CheckProgram(ReportBuilder report, ProgramFiles published, OnchainProgram program)
     {
         const string id = "chain.program";
         var expected = published.Program;
@@ -64,7 +113,7 @@ public sealed class OnchainVerifier(IPublicSource files, IRegistryReader reader)
             "The registered FBO accounts differ from the published ones.");
     }
 
-    private async Task<Statement?> CheckStatementAsync(ReportBuilder report, Published published, OnchainProgram program, long seq, CancellationToken cancellationToken)
+    private async Task<Statement?> CheckStatementAsync(ReportBuilder report, ProgramFiles published, OnchainProgram program, long seq, CancellationToken cancellationToken)
     {
         const string match = "chain.statement_match";
         var onchain = await reader.FindStatementAsync(program.RegistryId, seq, finalized: false, cancellationToken).ConfigureAwait(false);
@@ -102,7 +151,7 @@ public sealed class OnchainVerifier(IPublicSource files, IRegistryReader reader)
         return statement;
     }
 
-    internal static bool Matches(Statement statement, OnchainStatement onchain, long seq) =>
+    private static bool Matches(Statement statement, OnchainStatement onchain, long seq) =>
         statement.Log.Seq == seq
         && onchain.Digest == Hex.Encode(statement.ToCompact().Digest())
         && onchain.RootHash == Hex.Encode(statement.Tree.RootHash.Span)
@@ -140,20 +189,5 @@ public sealed class OnchainVerifier(IPublicSource files, IRegistryReader reader)
         }
     }
 
-    private async Task<Published> LoadAsync(string programId, CancellationToken cancellationToken)
-    {
-        var program = ProgramPublic.Parse(await files.ReadAsync(PublicPaths.Program, cancellationToken).ConfigureAwait(false));
-        if (program.ProgramId != programId)
-        {
-            throw new PobException(ErrorCodes.ChainProgram, $"The public files are for {program.ProgramId}, not {programId}.");
-        }
-        return new Published(
-            program,
-            Jwks.Parse(Encoding.UTF8.GetString(await files.ReadAsync(PublicPaths.FintechJwks, cancellationToken).ConfigureAwait(false))),
-            Jwks.Parse(Encoding.UTF8.GetString(await files.ReadAsync(PublicPaths.BankJwks, cancellationToken).ConfigureAwait(false))));
-    }
-
     private static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
-
-    private sealed record Published(ProgramPublic Program, Jwks FintechKeys, Jwks BankKeys);
 }

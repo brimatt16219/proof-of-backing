@@ -19,7 +19,7 @@ Section 6 describes the log and witnesses, but leaves open what a witness rememb
 - A witness signs only for programs that list it with its key.
 - The state file is locked while in use, so two runs cannot sign different views.
 - A quorum counts distinct keys of known witnesses over exactly the newest checkpoint. Two names for one key count once. A verifier may use its own witness list. Listed witnesses are chosen by the fintech, so an own list is stronger.
-- `pob verify log` takes `--program`, and `--quorum` with a default of 0. `pob witness cosign` takes `--program`, `--out` and `--evidence-out`. `pob witness check-evidence` is new.
+- `pob verify log` takes `--program`, and `--quorum` with a default of 0 (changed by ADR 0015). `pob witness cosign` takes `--program`, `--out` and `--evidence-out`. `pob witness check-evidence` is new.
 - The newest checkpoint defines the end of the log. Entries after it are not part of the log yet.
 
 ## Consequences

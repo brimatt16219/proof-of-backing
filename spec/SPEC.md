@@ -322,7 +322,7 @@ Log entries, checkpoints and escrow bundles are defined in sections 6 and 7.
 
 Details (ADR 0008): the signed status, which the contract recomputes, uses only the amount rules (coverage and the item limit). Verifiers add the time rules, and the report status is the worst of all checks. Business days are Monday to Friday in the written offset of `as_of`. A gap between log entries is WARN. A program that has stopped posting is WARN after one missed business day and FAIL after three. Adding and subtracting items both count toward the limit. Basis points stop at 2^53 - 1. Negative adjusted cash or an overflow is INVALID.
 
-The policy values are part of the signed statement so verifiers judge each day by the rules the fintech committed to. Verifiers may apply stricter local policy and must say so in the report.
+The policy values are part of the signed statement so verifiers judge each day by the rules the fintech committed to. Verifiers may apply stricter local policy and must say so in the report (`policy.local`, ADR 0015). `pob verify log` checks every statement and reports coverage for the newest one.
 
 ### Why reconciling items are limited
 
@@ -363,7 +363,7 @@ A proof only means something if everyone sees the same statement. Without a shar
 - **Co-signature** (JWS signed by a witness, `typ` `pob-cosignature+jws`): the same payload plus `witness_id`.
 - A witness co-signs only if the new checkpoint extends the chain it last co-signed: it fetches every entry since its last `seq`, recomputes the hashes and checks they link. It stores its last `(seq, entry_hash)` per program.
 - If a witness ever sees two different signed checkpoints for the same `seq`, it refuses and writes a **fork evidence** file containing both. Fork evidence is publishable proof of misbehavior.
-- Verifiers require a quorum of known witnesses (configured per verifier; default 1 of the program's listed witnesses in v0.1, recommended 2 or more in production). A quorum counts distinct witness keys over exactly the newest checkpoint.
+- Verifiers require a quorum of known witnesses (configured per verifier; default 1 of the program's listed witnesses in v0.1, or none when it lists none, recommended 2 or more in production). A quorum counts distinct witness keys over exactly the newest checkpoint.
 - A witness remembers every checkpoint it co-signed. After a fork it co-signs nothing more for that program. Evidence needs two checkpoints signed by the fintech (ADR 0013).
 
 ### Public file layout
@@ -533,7 +533,7 @@ The FDIC's 2024 proposal (12 CFR Part 375) would require a standardized pipe-del
 | `Pob.Core` | Amounts, canonical JSON (RFC 8785), domain-separated hashing, Merkle sum tree, proofs, JWS and JWKS, compact digests, data models, reconciliation math, log hashing, escrow crypto |
 | `Pob.Publisher` | Reads program config, ledger CSV and reconciling items; fetches or loads attestations; builds tree, statement, proofs, log entry, checkpoint and escrow; writes the public file layout |
 | `Pob.Chain` | Posts statements to `PobRegistry`, registers programs and banks, reads `StatementPosted` events, applies the finality rule |
-| `Pob.Verifier` | Verifies statements, proofs, logs, witness quorums and onchain state; auditor mode over a full escrow or leaf file; emits verification reports |
+| `Pob.Verifier` | Verifies statements, proofs, logs, witness quorums and onchain state; auditor mode over an escrow bundle; emits verification reports |
 | `Pob.Witness` | Optional witness mode: keeps per-program witness state, co-signs checkpoints, writes fork evidence |
 | `Pob.Cli` | The `pob` .NET global tool wrapping all of the above |
 | `Pob.BankSim` | Simulated partner bank: holds FBO balances, signs attestations (JWS and compact), serves JWKS, registers in `BankDirectory`, supports fault injection |
@@ -607,17 +607,19 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 | `pob chain approve-program --rpc <url> --registry <addr> --public-dir <dir or url> --program <id> --poster <addr> --bank-key <pem> --out <file> [--bank-id <hex>]` | Run by the bank: signs its agreement to a program (ADR 0012) |
 | `pob chain register-program --rpc <url> --registry <addr> --program <file> --bank-approval <file> [--key <file>]` | Run by the fintech: creates the program onchain |
 | `pob chain post --statement <file> --fintech-jwks <file> --bank-jwks <file> --rpc <url> --registry <addr> [--key <file>]` | Posts a statement and its attestations; waits for inclusion and reports the transaction |
-| `pob verify statement --statement <file or url> [--bank-jwks ...] [--fintech-jwks ...]` | Checks signatures, compact digests, attestations, reconciliation math and status |
-| `pob verify proof --proof <file> --customer-ref <ref> --public-dir <dir or url> [--rpc <url>]` | Full customer check: proof, statement, and the onchain root (or the file log and witness quorum when no RPC is given) |
+| `pob verify statement --statement <file or url> [--program-public ...] [--fintech-jwks ...] [--bank-jwks ...]` | Checks signatures, compact digests, the program, attestations, reconciliation math and status |
+| `pob verify proof --proof <file> --customer-ref <ref> --public-dir <dir or url> [--rpc <url> --registry <addr>] [--quorum <n>]` | Full customer check: proof, statement, and the onchain root (or the file log and witness quorum when no RPC is given) |
 | `pob verify onchain --program <id> --public-dir <dir or url> --rpc <url> --registry <addr> [--from-seq <n>]` | Reads every posted statement, checks it matches the published files, and reports gaps and finality |
 | `pob verify log --program <id> --public-dir <dir or url> [--from-seq <n>] [--quorum <n>]` | Walks the file log's hash chain and checks every statement and checkpoint |
-| `pob audit --escrow <bundle> --key <pem> --public-dir <dir>` | Auditor mode: decrypts escrow, checks unique accounts, rebuilds the root, recomputes totals |
+| `pob audit --escrow <bundle> --key <pem> --public-dir <dir or url> [--rpc <url> --registry <addr>]` | Auditor mode: decrypts escrow, checks unique accounts, rebuilds the root, recomputes totals, checks the full statement and lists the items to ask evidence for |
 | `pob witness cosign --program <id> --public-dir <dir or url> --state <file> --key <pem> --id <witness_id> --out <dir> --evidence-out <dir>` | Optional witness mode (section 6): co-signs or writes fork evidence |
 | `pob witness check-evidence --evidence <file> --fintech-jwks <file>` | Checks that fork evidence proves a fork |
 | `pob escrow open --bundle <file> --key <pem> --public-dir <dir or url> --out <dir> [--rpc <url> --registry <addr>]` | Decrypts, runs the recovery check and restores the ledger |
 | `pob bank-sim serve --state <file> --port <n>` | Starts the simulated bank |
 | `pob demo run --scenario <name> --days <n> --out <dir> [--rpc <url>]` | Generates a full multi-day scenario, posting to a local Anvil chain by default |
 | `pob vectors generate --out <dir>` and `pob vectors check --dir <dir>` | Creates and checks the shared, deterministic test vectors |
+
+Every `pob verify` command and `pob audit` take `--bank-jwks <file or url>` for the bank's own keys. All but `verify onchain` take `--warn-floor-bps <n>` and `--max-reconciling-bps <n>` for a stricter local policy (ADR 0015).
 
 Global options: `--json` (machine-readable output), `--quiet`, `--no-color`. Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 INVALID, 64 usage error, 70 internal error. Every command works fully offline when given files instead of URLs.
 
@@ -638,13 +640,13 @@ Authentication between fintech and bank (mutual TLS or OAuth 2.0 client credenti
 
 ```ts
 verifyStatement(input: {
-  statementJws: string; fintechJwks: Jwks; bankJwks: Jwks; now: Date;
+  statementJws: string; program: ProgramPublic; fintechJwks: Jwks; bankJwks: Jwks; now: Date;
 }): Promise<VerificationReport>;
 
 verifyInclusion(input: {
   proof: InclusionProof; customerRef: string; statementJws: string;
   checkpointJws: string; cosignatures: string[]; witnessJwks: Record<string, Jwks>;
-  quorum: number; fintechJwks: Jwks; bankJwks: Jwks; now: Date;
+  quorum: number; program: ProgramPublic; fintechJwks: Jwks; bankJwks: Jwks; now: Date;
 }): Promise<VerificationReport>;
 ```
 

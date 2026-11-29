@@ -1,12 +1,9 @@
 using System.CommandLine;
 using System.Globalization;
-using Pob.Chain;
-using Pob.Core.Compact;
 using Pob.Core.Escrow;
 using Pob.Core.Files;
 using Pob.Core.Formats;
 using Pob.Core.Keys;
-using Pob.Core.Onchain;
 using Pob.Publisher;
 using Pob.Verifier;
 
@@ -32,19 +29,12 @@ internal static class EscrowCommands
         var key = Options.Required("--key", "The escrow agent's private key PEM file.");
         var publicDir = Options.PublicDir();
         var output = Options.Required("--out", "The private folder for the recovered ledger and the report.");
-        var rpc = new Option<string?>("--rpc") { Description = "The chain endpoint. With it, the statement is also compared with the registry." };
-        var registry = new Option<string?>("--registry") { Description = "The registry contract address, used with --rpc." };
+        var chain = new ChainOptions();
         var command = new Command("open", "Decrypts a bundle, proves that it matches the published statement and restores the balances.")
         {
-            bundle, key, publicDir, output, rpc, registry,
+            bundle, key, publicDir, output, chain.Rpc, chain.Registry,
         };
-        command.Validators.Add(result =>
-        {
-            if (result.GetValue(rpc) is null != result.GetValue(registry) is null)
-            {
-                result.AddError("--rpc and --registry must be used together.");
-            }
-        });
+        chain.RequireBoth(command);
         command.SetAction((parse, cancel) => CommandRunner.RunAsync(context, async () =>
         {
             var ledgerPath = Path.Combine(parse.GetRequiredValue(output), LedgerFile);
@@ -55,7 +45,7 @@ internal static class EscrowCommands
             using var recipient = PemFileKeyStore.OpenEcdh(parse.GetRequiredValue(key));
             using var http = PublicSource.CreateClient();
             var files = PublicSource.OpenProgram(parse.GetRequiredValue(publicDir), escrow.Header.ProgramId, http);
-            var reader = await OpenRegistryAsync(parse.GetValue(rpc), parse.GetValue(registry), cancel).ConfigureAwait(false);
+            var reader = await chain.OpenAsync(parse, cancel).ConfigureAwait(false);
 
             var recovery = await new EscrowVerifier(files, new PipeEscrowFormat(), reader)
                 .OpenAsync(escrow, recipient, context.Clock.GetUtcNow(), cancel).ConfigureAwait(false);
@@ -71,15 +61,5 @@ internal static class EscrowCommands
             return exit;
         }));
         return command;
-    }
-
-    private static async Task<IRegistryReader?> OpenRegistryAsync(string? rpc, string? registry, CancellationToken cancel)
-    {
-        if (rpc is null || registry is null)
-        {
-            return null;
-        }
-        var connection = await ChainConnection.ReadOnlyAsync(Options.RpcUri(rpc), cancel).ConfigureAwait(false);
-        return await RegistryClient.OpenAsync(connection, ChainAddress.Parse(registry), cancel).ConfigureAwait(false);
     }
 }
