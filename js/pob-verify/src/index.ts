@@ -8,7 +8,7 @@ export type {
 } from "./formats.ts";
 export { parseProgram, parseProof, parseStatement } from "./formats.ts";
 export { accountHash, compactKey, leafHash, statementPreimage } from "./hashing.ts";
-export { checkInclusion, type InclusionInput, verifyInclusion } from "./inclusion.ts";
+export { checkInclusion, type InclusionInput, type InclusionResult, verifyInclusion } from "./inclusion.ts";
 export type { JsonInput } from "./json.ts";
 export { canonicalText } from "./json.ts";
 export { keyThumbprint, sha256 } from "./keys.ts";

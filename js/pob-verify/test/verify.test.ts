@@ -50,6 +50,8 @@ test("a balance and the statement are returned with the report", async () => {
   assert.equal(result.report.status, "PASS");
   assert.equal(result.proof?.balance, 125000n);
   assert.equal(result.statement?.fintechName, "Acme Pay");
+  assert.equal(result.bankName, "Example Bank, N.A.");
+  assert.equal((await checkInclusion(input({ customerRef: "cus_000003" }))).bankName, null);
   assert.equal(result.report.verifier, "pob-verify-js/0.1.0");
   const malformed = await checkInclusion(input({ proof: "{}" }));
   assert.deepEqual([malformed.statement, malformed.proof, malformed.report.status, malformed.report.program_id], [null, null, "INVALID", null]);

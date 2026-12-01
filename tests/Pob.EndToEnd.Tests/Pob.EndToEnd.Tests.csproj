@@ -5,8 +5,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <Compile Include="..\Pob.Publisher.Tests\PublisherFixture.cs" Link="PublisherFixture.cs" />
+    <Compile Include="..\Pob.Chain.Tests\AnvilChain.cs" Link="AnvilChain.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Pob.Cli\Pob.Cli.csproj" />
     <ProjectReference Include="..\..\src\Pob.BankSim\Pob.BankSim.csproj" />
+    <ProjectReference Include="..\..\src\Pob.DemoApp\Pob.DemoApp.csproj" />
   </ItemGroup>
 
 </Project>

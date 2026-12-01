@@ -9,3 +9,6 @@
 *.nupkg binary
 *.snk binary
 *.pfx binary
+
+# Generated page bundle
+src/Pob.DemoApp/wwwroot/app.js linguist-generated=true -diff

@@ -34,6 +34,8 @@ npm run coverage
 npm run build
 ```
 
+After a change in `js/`, run `npm run build` in `js/demo-app`, which writes the page bundle. The end-to-end tests need an installed Chrome, Chromium or Edge.
+
 After a contract change, run `forge build` and `node export-artifacts.mjs` in `contracts/`. The .NET chain tests need Foundry.
 
 The test runner is Microsoft.Testing.Platform (see `global.json`), so use `dotnet test --solution` or `dotnet test --project`.

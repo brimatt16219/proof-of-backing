@@ -6,7 +6,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Fido2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Pob.Core\Pob.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="wwwroot\**" />
+    <EmbeddedResource Include="wwwroot\index.html" LogicalName="Pob.DemoApp.wwwroot.index.html" />
+    <EmbeddedResource Include="wwwroot\app.css" LogicalName="Pob.DemoApp.wwwroot.app.css" />
+    <EmbeddedResource Include="wwwroot\app.js" LogicalName="Pob.DemoApp.wwwroot.app.js" />
   </ItemGroup>
 
 </Project>

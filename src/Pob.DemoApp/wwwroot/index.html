@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acme Pay: verify your balance</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Acme Pay</h1>
+    <p>A demo with invented customers and an invented bank. Your browser checks that your balance is included in the published total and backed at the bank.</p>
+
+    <section id="signed-out" aria-labelledby="sign-in-title">
+      <h2 id="sign-in-title">Sign in</h2>
+      <button id="sign-in" type="button">Sign in with a passkey</button>
+      <h3>First time here?</h3>
+      <form id="register">
+        <label for="code">Enrollment code</label>
+        <input id="code" name="code" autocomplete="off" spellcheck="false" required>
+        <button type="submit">Create a passkey</button>
+      </form>
+    </section>
+
+    <section id="signed-in" aria-labelledby="balance-title" hidden>
+      <h2 id="balance-title">Your balance</h2>
+      <p id="message" class="message" role="status"></p>
+      <dl id="facts"></dl>
+      <details>
+        <summary>All checks</summary>
+        <ul id="checks"></ul>
+      </details>
+      <p>
+        <button id="verify" type="button">Verify again</button>
+        <button id="sign-out" type="button">Sign out</button>
+      </p>
+    </section>
+
+    <p id="error" class="error" role="alert"></p>
+  </main>
+</body>
+</html>

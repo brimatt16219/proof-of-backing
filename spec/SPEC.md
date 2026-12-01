@@ -421,7 +421,7 @@ Two immutable Solidity contracts, with no owner, no upgrade path, no token and n
 
 ### Passkey sign-in for the customer proof API
 
-The reference fintech demo app (an ASP.NET Core minimal API plus a small web page) lets customers register and sign in with passkeys (WebAuthn) using Fido2NetLib on the server and SimpleWebAuthn in the browser. After sign-in the page fetches the customer's own inclusion proof, reads the statement root from the chain, and verifies everything in the browser with `pob-verify`. No passwords are stored, and the proof endpoint never serves a proof to anyone but its owner. Passkeys use the same P-256 curve as the bank and fintech keys, which the docs site explains as a single chain of trust from the bank's HSM to the customer's device.
+The reference fintech demo app (an ASP.NET Core minimal API plus a small web page) lets customers register and sign in with passkeys (WebAuthn) using Fido2NetLib on the server and SimpleWebAuthn in the browser. After sign-in the page fetches the customer's own inclusion proof, reads the statement root from the chain, and verifies everything in the browser with `pob-verify`. No passwords are stored, and the proof endpoint never serves a proof to anyone but its owner. Passkeys use the same P-256 curve as the bank and fintech keys, which the docs site explains as a single chain of trust from the bank's HSM to the customer's device. Registering a passkey needs a one-time enrollment code (ADR 0020).
 
 ## 7. Ledger escrow
 
@@ -561,7 +561,7 @@ proof-of-backing/
   contracts/
     src/  test/  script/  foundry.toml
   js/
-    pob-verify/  pob-verify-chain/
+    pob-verify/  pob-verify-chain/  demo-app/
   demo/
     scenarios/                 # healthy, synapse-drift, omission, split-view, stale, ...
     run-demo.ps1  run-demo.sh
@@ -632,9 +632,9 @@ Global options: `--json` (machine-readable output), `--quiet`, `--no-color`. Exi
 
 Authentication between fintech and bank (mutual TLS or OAuth 2.0 client credentials) is out of scope for v0.1 but documented in the bank guide. The simulator implements these two routes without authentication plus admin routes for demos (set balance, inject delay, sign a wrong date).
 
-### Customer proof API (documented pattern, not built)
+### Customer proof API (built in the demo app)
 
-`GET /pob/v1/me/proof?as_of=latest`, authenticated as the customer, returns that customer's inclusion proof. Apps then fetch the public statement, checkpoint and co-signatures from the static layout and verify locally.
+`GET /pob/v1/me/proof?as_of=latest`, authenticated as the customer, returns that customer's inclusion proof. Apps then fetch the public statement, checkpoint and co-signatures from the static layout and verify locally. `Pob.DemoApp` implements it with passkeys and `as_of=latest` or an exact cutoff (ADR 0020).
 
 ### `pob-verify` (TypeScript) API
 

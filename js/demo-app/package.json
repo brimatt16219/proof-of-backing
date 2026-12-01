@@ -1,0 +1,23 @@
+{
+  "name": "pob-demo-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The browser page of Pob.DemoApp. The bundle is written to src/Pob.DemoApp/wwwroot.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "node build.mjs",
+    "check-bundle": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "@simplewebauthn/browser": "14.0.0",
+    "esbuild": "0.28.2",
+    "pob-verify": "file:../pob-verify",
+    "pob-verify-chain": "file:../pob-verify-chain",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#1b1f24, #e6e9ee);
+  --page: light-dark(#ffffff, #14171b);
+  --line: light-dark(#b8c0ca, #4a5360);
+  --accent: light-dark(#0b57d0, #8ab4f8);
+  --on-accent: light-dark(#ffffff, #10151c);
+  --pass: light-dark(#0f6b2f, #7bd88f);
+  --warn: light-dark(#7a4b00, #f2c14e);
+  --fail: light-dark(#a4161a, #ff8a8a);
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+button,
+input {
+  font: inherit;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--line);
+}
+
+button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+input {
+  background: var(--page);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.message {
+  font-size: 1.15rem;
+  font-weight: 600;
+  padding-left: 0.75rem;
+  border-left: 0.3rem solid var(--line);
+}
+
+.message.pass { border-color: var(--pass); }
+.message.warn { border-color: var(--warn); }
+.message.fail,
+.message.invalid { border-color: var(--fail); }
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+dt { font-weight: 600; }
+dd { margin: 0; overflow-wrap: anywhere; }
+
+.error { color: var(--fail); }

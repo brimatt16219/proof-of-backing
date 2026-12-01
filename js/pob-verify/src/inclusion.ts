@@ -1,6 +1,6 @@
 /** The full customer check from given inputs: proof, statement, checkpoint and witnesses. */
-import { PobError, toHex } from "./core.ts";
-import { entryBytes, type InclusionProof, parseProof, type Statement } from "./formats.ts";
+import { PobError, toHex, tryBase64Url } from "./core.ts";
+import { entryBytes, type InclusionProof, parseAttestation, parseProof, type Statement } from "./formats.ts";
 import { checkPath, type PathFailure } from "./hashing.ts";
 import type { JsonInput } from "./json.ts";
 import { KeySet, sha256 } from "./keys.ts";
@@ -50,10 +50,20 @@ export async function verifyInclusion(input: InclusionInput): Promise<Verificati
   return (await checkInclusion(input)).report;
 }
 
+/** A report and what was read. */
+export interface InclusionResult {
+  readonly report: VerificationReport;
+  readonly statement: Statement | null;
+  readonly proof: InclusionProof | null;
+
+  /** The bank's name from its first attestation, or null when the report is INVALID. */
+  readonly bankName: string | null;
+}
+
 /** Does the same as `verifyInclusion`, and returns what was read. Nothing but the report can be trusted when it is INVALID. */
 export async function checkInclusion(
   input: InclusionInput,
-): Promise<{ readonly report: VerificationReport; readonly statement: Statement | null; readonly proof: InclusionProof | null }> {
+): Promise<InclusionResult> {
   const now = Timestamp.fromNow(input.now);
   const report = new ReportBuilder();
   const files = await parseFiles(input);
@@ -69,7 +79,7 @@ export async function checkInclusion(
       throw error;
     }
     report.add("proof.format", "fail", error.message);
-    return { report: report.build(now), statement: null, proof: null };
+    return { report: report.build(now), statement: null, proof: null, bankName: null };
   }
   const statement = await checkStatement(report, input.statementJws, files, now, input.localPolicy);
   if (statement !== null) {
@@ -90,7 +100,10 @@ export async function checkInclusion(
       await checkOnchain(report, input.registry, files, statement);
     }
   }
-  return { report: report.build(now), statement, proof };
+  const built = report.build(now);
+  // The attestation was verified, or the report would be INVALID.
+  const bankName = built.status === "INVALID" || statement === null ? null : parseAttestation(tryBase64Url(statement.attestations[0]!.split(".")[1]!)!).bankName;
+  return { report: built, statement, proof, bankName };
 }
 
 async function checkCheckpoint(

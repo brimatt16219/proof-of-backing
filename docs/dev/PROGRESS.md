@@ -4,8 +4,8 @@ Resume from this file. The spec is `spec/SPEC.md`. The owner commits each piece 
 
 ## Current state
 
-- Phase: 9 (TypeScript) complete. Phase 8 is complete, except `pob demo run` (piece 17).
-- Next: piece 16, `Pob.DemoApp` with passkeys. It needs the owner's approval for downloads (Fido2NetLib, SimpleWebAuthn, a test browser). Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
+- Phase: 10 (demo app and passkeys) complete. Phase 8 is complete, except `pob demo run` (piece 17).
+- Next: piece 17, demo scenarios on Anvil and the performance report. NOTICE must list the bundled MIT packages (piece 19). Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
 
 ## Pieces
 
@@ -29,8 +29,8 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 | 13 | 8 | Shared test vectors, `pob vectors`, contract differential tests | done |
 | 14 | 9 | `js/pob-verify` with vector parity | done |
 | 15 | 9 | `js/pob-verify-chain` with viem | done |
-| 16 | 10 | `Pob.DemoApp`: passkeys, proof endpoint, virtual authenticator test | next |
-| 17 | 11 | Demo scenarios on Anvil, end-to-end tests, performance report | |
+| 16 | 10 | `Pob.DemoApp`: passkeys, proof endpoint, virtual authenticator test | done |
+| 17 | 11 | Demo scenarios on Anvil, end-to-end tests, performance report | next |
 | 18 | 12 | Docs site (docfx, matching l3lint), playground, docs workflow, link and accessibility checks | |
 | 19 | 13 | Hardening, README and project files, final review, final report | |
 
@@ -52,6 +52,7 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - Piece 13: 66 vectors in `spec/test-vectors`, `pob vectors`, `OfflineProofVerifier`, contract differential tests on Anvil. 658 .NET tests.
 - Piece 14: `js/pob-verify`, equal reports on all 66 vectors, shared `primitives.json`. 661 .NET tests, 132 TypeScript tests.
 - Piece 15: `js/pob-verify-chain`, `verifyOnchain`, 17 onchain vectors (83 in all). 663 .NET tests, 159 TypeScript tests.
+- Piece 16: `Pob.DemoApp` with passkeys, `js/demo-app`, browser tests with a virtual authenticator. 678 .NET tests, 159 TypeScript tests.
 
 ## Open decisions
 
@@ -79,3 +80,4 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - 0017: Shared test vectors.
 - 0018: TypeScript verifier.
 - 0019: TypeScript chain reader.
+- 0020: Demo app and passkeys.
