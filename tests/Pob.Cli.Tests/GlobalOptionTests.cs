@@ -12,7 +12,7 @@ public sealed class GlobalOptionTests : IDisposable
     /// <summary>Every command in spec section 10 that exists so far.</summary>
     private static readonly string[] Commands =
     [
-        "audit", "bank-sim serve", "chain approve-program", "chain deploy", "chain post", "chain register-bank", "chain register-program",
+        "audit", "bank-sim serve", "chain approve-program", "chain deploy", "chain post", "chain register-bank", "chain register-program", "demo run",
         "escrow open", "keys generate", "program init", "publish", "vectors check", "vectors generate", "verify log", "verify onchain", "verify proof", "verify statement",
         "witness check-evidence", "witness cosign",
     ];

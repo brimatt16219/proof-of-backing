@@ -563,8 +563,7 @@ proof-of-backing/
   js/
     pob-verify/  pob-verify-chain/  demo-app/
   demo/
-    scenarios/                 # healthy, synapse-drift, omission, split-view, stale, ...
-    run-demo.ps1  run-demo.sh
+    run-demo.ps1  run-demo.sh  # run a scenario of pob demo run on a local Anvil chain
   docs/                        # documentation website source
   .github/workflows/
     ci.yml                     # .NET, Foundry, Slither, TS, vector parity
@@ -616,7 +615,7 @@ The docs build must generate the demo artifacts and the CLI reference from the c
 | `pob witness check-evidence --evidence <file> --fintech-jwks <file>` | Checks that fork evidence proves a fork |
 | `pob escrow open --bundle <file> --key <pem> --public-dir <dir or url> --out <dir> [--rpc <url> --registry <addr>]` | Decrypts, runs the recovery check and restores the ledger |
 | `pob bank-sim serve --state <file> --port <n>` | Starts the simulated bank |
-| `pob demo run --scenario <name> --days <n> --out <dir> [--rpc <url>]` | Generates a full multi-day scenario, posting to a local Anvil chain by default |
+| `pob demo run --scenario <name> --out <dir> [--days <n>] [--customers <n>] [--seed <n>] [--rpc <url>] [--no-chain]` | Generates a full multi-day scenario, posting to a local Anvil chain by default, and checks its result (ADR 0021) |
 | `pob vectors generate --out <dir>` and `pob vectors check --dir <dir>` | Creates and checks the shared, deterministic test vectors |
 
 Every `pob verify` command and `pob audit` take `--bank-jwks <file or url>` for the bank's own keys. All but `verify onchain` take `--warn-floor-bps <n>` and `--max-reconciling-bps <n>` for a stricter local policy (ADR 0015).
@@ -697,7 +696,7 @@ ECDSA signatures are randomized, so vectors are generated once with fixed keys s
 | `stale` | The bank signs the wrong date | INVALID |
 | `escrow-recovery` | The fintech disappears after day 20 | The trustee opens day 20's escrow, the root matches, and balances are restored to a CSV |
 
-All scenarios are seeded and deterministic (apart from signature bytes), run in under two minutes each, and produce the artifacts the docs site's Demo page publishes.
+Days are business days. All scenarios are seeded and deterministic (apart from signature bytes and what covers them), run in under two minutes each, and produce the artifacts the docs site's Demo page publishes.
 
 ### Contract tests (Foundry)
 

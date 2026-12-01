@@ -4,8 +4,8 @@ Resume from this file. The spec is `spec/SPEC.md`. The owner commits each piece 
 
 ## Current state
 
-- Phase: 10 (demo app and passkeys) complete. Phase 8 is complete, except `pob demo run` (piece 17).
-- Next: piece 17, demo scenarios on Anvil and the performance report. NOTICE must list the bundled MIT packages (piece 19). Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
+- Phase: 11 (demos) complete. Phases 0 to 10 are complete.
+- Next: piece 18, docs site. NOTICE must list the bundled MIT packages (piece 19). Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
 
 ## Pieces
 
@@ -30,8 +30,8 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 | 14 | 9 | `js/pob-verify` with vector parity | done |
 | 15 | 9 | `js/pob-verify-chain` with viem | done |
 | 16 | 10 | `Pob.DemoApp`: passkeys, proof endpoint, virtual authenticator test | done |
-| 17 | 11 | Demo scenarios on Anvil, end-to-end tests, performance report | next |
-| 18 | 12 | Docs site (docfx, matching l3lint), playground, docs workflow, link and accessibility checks | |
+| 17 | 11 | Demo scenarios on Anvil, end-to-end tests, performance report | done |
+| 18 | 12 | Docs site (docfx, matching l3lint), playground, docs workflow, link and accessibility checks | next |
 | 19 | 13 | Hardening, README and project files, final review, final report | |
 
 ## Done
@@ -53,6 +53,7 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - Piece 14: `js/pob-verify`, equal reports on all 66 vectors, shared `primitives.json`. 661 .NET tests, 132 TypeScript tests.
 - Piece 15: `js/pob-verify-chain`, `verifyOnchain`, 17 onchain vectors (83 in all). 663 .NET tests, 159 TypeScript tests.
 - Piece 16: `Pob.DemoApp` with passkeys, `js/demo-app`, browser tests with a virtual authenticator. 678 .NET tests, 159 TypeScript tests.
+- Piece 17: `pob demo run` with seven scenarios on Anvil, `demo/` scripts, performance report. 691 .NET tests, 159 TypeScript tests.
 
 ## Open decisions
 
@@ -81,3 +82,4 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - 0018: TypeScript verifier.
 - 0019: TypeScript chain reader.
 - 0020: Demo app and passkeys.
+- 0021: Demo scenarios.

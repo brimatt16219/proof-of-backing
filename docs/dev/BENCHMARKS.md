@@ -33,3 +33,17 @@ Same machine, Node 26.13.1. `npm run bench` in `js/pob-verify`: a statement with
 | --- | --- | --- |
 | Verify statement and proof, average | below 1 s | 4.60 ms |
 | Verify statement and proof, slowest | below 1 s | 19.2 ms |
+
+## Demo scenarios, 2026-11-30
+
+Same machine. 50,000 customers, every day posted to a local Anvil chain. The target is below two minutes each.
+
+| Scenario | Days | Time |
+| --- | --- | --- |
+| `healthy` | 30 | 66 s |
+| `synapse-drift` | 30 | 74 s |
+| `omission` | 10 | 25 s |
+| `split-view` | 10 | 28 s |
+| `reconciling-abuse` | 15 | 32 s |
+| `stale` | 10 | 22 s |
+| `escrow-recovery` | 20 | 51 s |
