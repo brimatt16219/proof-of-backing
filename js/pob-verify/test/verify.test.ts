@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  checkInclusion, type InclusionInput, type LogInput, PobError, type Policy, verifyInclusion, verifyLog, verifyStatement, type VerificationReport,
+  checkInclusion, type InclusionInput, type LogInput, PobError, type Policy, verifyInclusion, verifyLog, verifyOnchain, verifyStatement, type VerificationReport,
 } from "../src/index.ts";
 import { utf8 } from "../src/core.ts";
 import { checkPath } from "../src/hashing.ts";
@@ -12,6 +12,7 @@ import { missedBusinessDays } from "../src/log.ts";
 import { checkCatalog, ReportBuilder } from "../src/report.ts";
 import { Timestamp } from "../src/timestamp.ts";
 import { inner, kidOf, type Payload, payloadOf, readJson, readLog, readText, signAttestation, signBytes, signJws, signStatement } from "./forge.ts";
+import { fileRegistry, type RegistryFile } from "./registry.ts";
 
 const vector = "valid-three-customers";
 const now = "2026-01-16T07:30:00-05:00";
@@ -383,4 +384,50 @@ test("reports keep the worst result and refuse what does not fit", () => {
   unknown.add("no.such.check", "pass");
   assert.throws(() => unknown.build(at), { code: "format.schema" });
   assert.throws(() => unknown.addThrown(new Error("other")), { message: "other" });
+});
+
+test("a proof can be compared with a registry", async () => {
+  const state = readJson("valid-onchain", "registry.json") as unknown as RegistryFile;
+  const expected = readJson(vector, "expected.json");
+  const tree = inner(statementPayload(), "tree");
+  const stored = {
+    ...state.statements[0]!, digest: expected["statement_digest"] as string, root_hash: tree["root_hash"] as string,
+    root_sum: tree["root_sum"] as string, tree_size: tree["tree_size"] as number,
+  };
+  const run = async (changes: Partial<RegistryFile>) => verifyInclusion(input({ registry: fileRegistry({ ...state, finalized: 1, statements: [stored], ...changes }) }));
+  const posted = await run({});
+  assert.deepEqual([posted.status, check(posted, "chain.statement_match")!.result, check(posted, "chain.finality")!.result], ["PASS", "pass", "pass"]);
+  assert.equal(check(await run({ finalized: 0 }), "chain.finality")!.result, "pending_onchain");
+  assert.equal(check(await run({ statements: [] }), "chain.statement_match")!.detail, "Statement 0 is not onchain.");
+  const pending = await run({ statements: [], programs: [{ ...state.programs[0]!, count: 0 }] });
+  assert.equal(check(pending, "chain.finality")!.detail, "Statement 0 is published but not posted yet.");
+  for (const change of [{ digest: "1".repeat(64) }, { root_hash: "1".repeat(64) }, { root_sum: "1" }, { tree_size: 8 }, { as_of_unix: 1 }, { coverage_bps: 1 }, { status: "FAIL" as const }]) {
+    assert.deepEqual(failures(await run({ statements: [{ ...stored, ...change }] })), ["chain.statement_match"]);
+  }
+  assert.deepEqual(failures(await run({ programs: [] })), ["chain.program"]);
+  const twice = { findProgram: async () => fileRegistry(state).findProgram(state.programs[0]!.registry_id), findStatement: async () => null };
+  const both = [...(readJson(vector, "bank.jwks.json")["keys"] as Payload[]), ...(readJson(vector, "fintech.jwks.json")["keys"] as Payload[])];
+  const report = await verifyInclusion(input({ registry: twice, bankJwks: { keys: both } }));
+  assert.match(check(report, "chain.program")!.detail, /registered more than once/);
+});
+
+test("published files are compared strictly with a registry", async () => {
+  const state = readJson("valid-onchain", "registry.json") as unknown as RegistryFile;
+  const base = { programId: "acme-pay-checking", registry: fileRegistry(state), fromSeq: 0, now };
+  const files = readLog("valid-onchain");
+  const read = async (path: string) => files.get(path) ?? null;
+  await assert.rejects(verifyOnchain({ ...base, read, programId: "other" }), { code: "chain.program" });
+  const huge = { kind: "other", direction: "adds_to_cash", amount: "4611686018427387903", note: "" };
+  const payload = logStatement(files, 0);
+  const overflow = { ...payload, reconciliation: { ...inner(payload, "reconciliation"), reconciling_items: [huge, huge] } };
+  for (const bad of [{}, overflow]) {
+    files.set("statements/0.jws", utf8(signJws("pob-statement+jws", bad as Payload)));
+    assert.deepEqual(failures(await verifyOnchain({ ...base, read })), ["statement.format"]);
+  }
+  const good = readLog("valid-onchain");
+  for (const [status, coverage_bps, id, result] of [["WARN", 10000, "reconcile.limit", "warn"], ["WARN", 9995, "reconcile.coverage", "warn"]] as const) {
+    const statements = [...state.statements.slice(0, 2), { ...state.statements[2]!, status, coverage_bps }];
+    const report = await verifyOnchain({ ...base, read: async (path) => good.get(path) ?? null, registry: fileRegistry({ ...state, statements }) });
+    assert.equal(check(report, id)!.result, result);
+  }
 });

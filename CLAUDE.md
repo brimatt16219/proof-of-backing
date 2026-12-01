@@ -25,7 +25,7 @@ forge coverage --ir-minimum --no-match-contract Invariant
 slither . --fail-high
 ```
 
-TypeScript (Node 22.18 or later, in `js/pob-verify/`):
+TypeScript (Node 22.18 or later, in `js/pob-verify/` first and then in `js/pob-verify-chain/`, which needs Foundry):
 
 ```
 npm ci --ignore-scripts

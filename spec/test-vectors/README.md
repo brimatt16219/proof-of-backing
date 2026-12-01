@@ -26,7 +26,8 @@ The first word of a name is the report status: `valid` (PASS), `warn`, `fail` or
 | `program.public.json`, `fintech.jwks.json`, `bank.jwks.json` | The program description and keys |
 | `statement.jws`, `proof.json`, `checkpoint.jws`, `cosignatures/` | The signed inputs |
 | `escrow.json` | The escrow bundle of an honest day |
-| `public/` | The whole public folder, for log cases |
+| `public/` | The whole public folder, for log and onchain cases |
+| `registry.json` | What a registry returns, for onchain cases |
 | `expected.json` | Every deterministic value of an honest day |
 | `expected-report.json` | The verification report |
 
@@ -37,6 +38,7 @@ The first word of a name is the report status: `valid` (PASS), `warn`, `fail` or
 | `statement` | The statement alone, as in `verifyStatement` |
 | `inclusion` | Proof, statement, checkpoint and co-signatures, as in `verifyInclusion`. The trusted witnesses are the listed ones |
 | `log` | The public folder from position 0, as in `verifyLog` |
+| `onchain` | The public folder and the registry from position 0, as in `verifyOnchain` |
 
 `chain` is the registry's decision when the statement is posted as the first one: `accept`, `reject` or `not_applicable`. The last one means that the statement cannot be opened, or that only a part the contract never sees is wrong.
 

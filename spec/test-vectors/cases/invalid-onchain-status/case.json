@@ -1,0 +1,12 @@
+{
+  "typ": "pob.test-vector",
+  "name": "invalid-onchain-status",
+  "description": "The newest onchain status is FAIL, but PASS is published.",
+  "kind": "onchain",
+  "chain": "not_applicable",
+  "now": "2026-01-20T07:30:00-05:00",
+  "customer_ref": "",
+  "quorum": 0,
+  "min_tree_size": 0,
+  "daily_secret": ""
+}

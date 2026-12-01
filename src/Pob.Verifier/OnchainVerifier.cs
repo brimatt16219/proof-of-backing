@@ -137,6 +137,7 @@ public sealed class OnchainVerifier(IPublicSource files, IRegistryReader reader)
         try
         {
             statement = Statement.Parse(jws.Payload);
+            _ = statement.ToCompact();
         }
         catch (PobException ex)
         {

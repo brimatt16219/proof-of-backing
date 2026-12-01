@@ -5,6 +5,7 @@ import { checkPath, type PathFailure } from "./hashing.ts";
 import type { JsonInput } from "./json.ts";
 import { KeySet, sha256 } from "./keys.ts";
 import { checkQuorum, openCheckpoint, type WitnessKeys } from "./log.ts";
+import { checkOnchain, type RegistryReader } from "./onchain.ts";
 import { ReportBuilder, type VerificationReport } from "./report.ts";
 import { checkStatement, parseFiles, type ProgramFiles, type StatementInput } from "./statement.ts";
 import { Timestamp } from "./timestamp.ts";
@@ -36,6 +37,9 @@ export interface InclusionInput extends StatementInput {
 
   /** How many witnesses are needed. 0 skips the check. */
   readonly quorum: number;
+
+  /** The registry to compare the statement with as well. Reading it is the only thing that can use the network. */
+  readonly registry?: RegistryReader;
 }
 
 /**
@@ -82,6 +86,9 @@ export async function checkInclusion(
       report.add(failure, "fail", pathDetails[failure]);
     }
     await checkCheckpoint(report, input, files, statement, witnesses);
+    if (input.registry !== undefined) {
+      await checkOnchain(report, input.registry, files, statement);
+    }
   }
   return { report: report.build(now), statement, proof };
 }

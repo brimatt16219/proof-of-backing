@@ -15,6 +15,10 @@ export interface VerifyKey {
   /** The RFC 7638 thumbprint. */
   readonly kid: string;
 
+  /** The coordinates, 32 bytes each. */
+  readonly x: Bytes;
+  readonly y: Bytes;
+
   /** Checks a 64-byte `r || s` signature over the SHA-256 of the data. */
   verify(signature: Bytes, data: Bytes): Promise<boolean>;
 }
@@ -56,9 +60,19 @@ export class KeySet {
     return new KeySet(keys);
   }
 
+  /** Every key, in document order. */
+  all(): readonly VerifyKey[] {
+    return [...this.#keys.values()];
+  }
+
   find(kid: string): VerifyKey | undefined {
     return this.#keys.get(kid);
   }
+}
+
+/** The RFC 7638 thumbprint of a P-256 key. */
+export async function keyThumbprint(x: Uint8Array, y: Uint8Array): Promise<string> {
+  return toBase64Url(await sha256(canonicalBytes({ crv: "P-256", kty: "EC", x: toBase64Url(x), y: toBase64Url(y) })));
 }
 
 async function parseJwk(value: Json): Promise<VerifyKey> {
@@ -86,7 +100,9 @@ async function parseJwk(value: Json): Promise<VerifyKey> {
   if (x === undefined || y === undefined) {
     throw jwkError("A JWK must have x and y.");
   }
-  if (tryBase64Url(x)?.length !== 32 || tryBase64Url(y)?.length !== 32) {
+  const xBytes = tryBase64Url(x);
+  const yBytes = tryBase64Url(y);
+  if (xBytes?.length !== 32 || yBytes?.length !== 32) {
     throw jwkError("x and y must be canonical base64url of 32 bytes.");
   }
   if ((members.get("alg") ?? "ES256") !== "ES256") {
@@ -95,13 +111,15 @@ async function parseJwk(value: Json): Promise<VerifyKey> {
   if ((members.get("use") ?? "sig") !== "sig") {
     throw jwkError("use must be sig.");
   }
-  const kid = toBase64Url(await sha256(canonicalBytes({ crv: "P-256", kty: "EC", x, y })));
+  const kid = await keyThumbprint(xBytes, yBytes);
   if ((members.get("kid") ?? kid) !== kid) {
     throw jwkError("kid must equal the RFC 7638 thumbprint of the key.");
   }
   const key = await importKey(x, y);
   return {
     kid,
+    x: xBytes,
+    y: yBytes,
     verify: (signature, data) => crypto.subtle.verify(es256, key, signature, data),
   };
 }

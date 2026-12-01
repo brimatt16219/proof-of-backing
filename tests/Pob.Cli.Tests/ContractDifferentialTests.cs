@@ -1,12 +1,16 @@
+using System.Text;
 using Pob.Chain;
 using Pob.Chain.Tests;
 using Pob.Cli.Vectors;
 using Pob.Core;
 using Pob.Core.Compact;
+using Pob.Core.Files;
 using Pob.Core.Formats;
+using Pob.Core.Json;
 using Pob.Core.Jws;
 using Pob.Core.Reports;
 using Pob.Core.Tree;
+using Pob.Verifier;
 
 namespace Pob.Cli.Tests;
 
@@ -108,11 +112,42 @@ public sealed class ContractDifferentialTests : IAsyncLifetime
     [Fact]
     public async Task Only_faults_outside_the_contracts_view_are_not_applicable()
     {
-        foreach (var vector in VectorTests.CommittedCases().Where(v => v.Chain == ChainDecision.NotApplicable && v.Kind != VectorKind.Log))
+        foreach (var vector in VectorTests.CommittedCases().Where(v => v.Chain == ChainDecision.NotApplicable && v.Kind is VectorKind.Statement or VectorKind.Inclusion))
         {
             var failed = (await vector.VerifyAsync(Cancel)).Checks.Single(c => c.Outcome == CheckOutcome.Fail).Id;
             failed.ShouldBeOneOf("statement.signature", "statement.format", "statement.program", "reconcile.math");
         }
+    }
+
+    [Fact]
+    public async Task A_posted_log_gives_the_reports_of_the_onchain_vectors()
+    {
+        var vector = VectorTests.CommittedCases().Single(v => v.Name == "valid-onchain");
+        byte[] Public(string path) => vector.Files[VectorFiles.PublicFolder + path];
+        var (client, id) = await RegisterAsync(ProgramPublic.Parse(Public(PublicPaths.Program)));
+        var folder = Path.Combine(VectorTests.Committed, "cases", vector.Name, "public");
+        async Task VerifyAsync(string expected)
+        {
+            var report = await new OnchainVerifier(new FolderPublicSource(folder), client).VerifyAsync(VectorFactory.ProgramId, 0, vector.Now.Value, Cancel);
+            var want = VectorTests.CommittedCases().Single(v => v.Name == expected).Files[VectorFiles.ExpectedReport];
+            (report with { Verifier = VectorFiles.VerifierName }).ToCanonicalJson().ShouldBe(CanonicalJson.Canonicalize(want), expected);
+        }
+
+        await VerifyAsync("valid-onchain-empty");
+        for (var seq = 0; seq < 3; seq++)
+        {
+            var statement = Statement.Parse(JwsCompact.Parse(Encoding.ASCII.GetString(Public(PublicPaths.Statement(seq)))).PayloadBytes);
+            (await PostAsync(client, id, statement)).ShouldBeNull();
+            if (seq == 1)
+            {
+                // Make both days final before the third is posted.
+                await _chain.MineAsync(100);
+                await VerifyAsync("warn-onchain-not-posted");
+            }
+        }
+        await VerifyAsync("valid-onchain-not-final");
+        await _chain.MineAsync(100);
+        await VerifyAsync("valid-onchain");
     }
 
     [Fact]

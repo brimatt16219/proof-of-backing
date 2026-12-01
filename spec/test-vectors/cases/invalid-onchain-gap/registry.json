@@ -1,0 +1,45 @@
+{
+  "programs": [
+    {
+      "registry_id": "0a7150a6849d2b8dc69a25748d24ef3ea1260285fe77489786bce1b48e78958e",
+      "program_key": "9ba453d39f265a11ad985e26a01eff8b81c98f7771ebdf45008e5ccd53e3afd2",
+      "fintech_kid": "a8_hfj0CGLIHsYG3fbDuZpGD5tuTnNRYx3V1gSu98po",
+      "bank_id": "5e955de1bcee88c84d5accc5b81032d3d4bad3268ec481ff660880dab6b4f0ca",
+      "bank_kid": "6V5hsYOJAzT1nMuVp1UUOeNsKgtyFNH8BMMJvfIgQms",
+      "policy": {
+        "warn_floor_bps": 9990,
+        "max_reconciling_bps": 50
+      },
+      "fbo_keys": [
+        "976713ec83376a2fae38a4e6ca4f65303ada9962bfc4754cd16ed601e2087fc7",
+        "f8c1579785c681ddcabaa17fd545d506b532696ad40953f6ea747dbccb61c61e"
+      ],
+      "count": 3
+    }
+  ],
+  "statements": [
+    {
+      "seq": 0,
+      "digest": "8901564d456ffe0e176e26d752ea12dd64d6353f2f4fa8eb9de10c9864100a35",
+      "root_hash": "51ae39e73cde7d4a7465fba6b8b75fc95157ceec9facc4b328e145d46514f8f5",
+      "root_sum": "435000",
+      "tree_size": 4,
+      "as_of_unix": 1768539599,
+      "posted_at_unix": 1768546799,
+      "coverage_bps": 10000,
+      "status": "PASS"
+    },
+    {
+      "seq": 2,
+      "digest": "7e3ff39c353bdd5863fc984755543acb5c1550e35a34d0b1bebb96789beadbc4",
+      "root_hash": "826e1704fef19289f2e416acbb618b9621f844a6870750378eaa3cdcb93e0ffc",
+      "root_sum": "435000",
+      "tree_size": 4,
+      "as_of_unix": 1768885199,
+      "posted_at_unix": 1768892399,
+      "coverage_bps": 10000,
+      "status": "PASS"
+    }
+  ],
+  "finalized": 3
+}

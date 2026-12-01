@@ -5,17 +5,18 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   accountHash, canonicalText, compactKey, leafHash, parseProgram, parseStatement, reportJson, sha256, statementPreimage, toHex, verifyInclusion, verifyLog,
-  verifyStatement, type VerificationReport,
+  verifyOnchain, verifyStatement, type VerificationReport,
 } from "../src/index.ts";
 import { tryBase64Url } from "../src/core.ts";
 import { entryBytes, parseAttestation, parseProof } from "../src/formats.ts";
 import { attestationPreimage } from "../src/hashing.ts";
+import { fileRegistry } from "./registry.ts";
 
 const root = join(import.meta.dirname, "../../../spec/test-vectors/cases");
 const names = readdirSync(root).sort();
 
 interface Case {
-  readonly kind: "statement" | "inclusion" | "log";
+  readonly kind: "statement" | "inclusion" | "log" | "onchain";
   readonly now: string;
   readonly customer_ref: string;
   readonly quorum: number;
@@ -27,10 +28,14 @@ const json = (name: string, path: string) => JSON.parse(text(name, path));
 
 async function verify(name: string): Promise<VerificationReport> {
   const c: Case = json(name, "case.json");
+  const read = async (path: string) => (existsSync(join(root, name, "public", path)) ? file(name, join("public", path)) : null);
+  if (c.kind === "onchain") {
+    return verifyOnchain({ programId: "acme-pay-checking", read, registry: fileRegistry(json(name, "registry.json")), fromSeq: 0, now: c.now });
+  }
   if (c.kind === "log") {
     return verifyLog({
       programId: "acme-pay-checking",
-      read: async (path) => (existsSync(join(root, name, "public", path)) ? file(name, join("public", path)) : null),
+      read,
       fromSeq: 0,
       quorum: c.quorum,
       now: c.now,

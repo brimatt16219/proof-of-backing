@@ -21,6 +21,9 @@ internal enum VectorKind
 
     /// <summary>A whole file log.</summary>
     Log,
+
+    /// <summary>A whole public folder and the state of a registry.</summary>
+    Onchain,
 }
 
 /// <summary>What the registry contract must decide about a case's statement.</summary>
@@ -80,6 +83,8 @@ internal sealed record VectorCase
         {
             VectorKind.Statement => StatementVerifier.Verify(Text(VectorFiles.Statement), Program(), settings),
             VectorKind.Inclusion => OfflineProofVerifier.Verify(OfflineProof(), settings),
+            VectorKind.Onchain => await new OnchainVerifier(new MemorySource(Files, VectorFiles.PublicFolder), VectorRegistry.Parse(Files[VectorFiles.Registry]))
+                .VerifyAsync(VectorFactory.ProgramId, 0, Now.Value, cancellationToken).ConfigureAwait(false),
             _ => await new LogVerifier(new MemorySource(Files, VectorFiles.PublicFolder))
                 .VerifyAsync(VectorFactory.ProgramId, 0, Quorum, null, settings, cancellationToken).ConfigureAwait(false),
         };
@@ -189,6 +194,7 @@ internal static class VectorFiles
     public const string Checkpoint = "checkpoint.jws";
     public const string Cosignatures = "cosignatures/";
     public const string Escrow = "escrow.json";
+    public const string Registry = "registry.json";
     public const string PublicFolder = "public/";
     public const string Expected = "expected.json";
     public const string ExpectedReport = "expected-report.json";

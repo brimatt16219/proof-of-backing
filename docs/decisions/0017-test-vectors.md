@@ -9,7 +9,7 @@ Section 11 asks for shared vectors with identical reports, and for the contract 
 
 ## Decision
 
-- Vectors are in `spec/test-vectors/cases/{name}`. The layout is described in its README. There are 66 cases.
+- Vectors are in `spec/test-vectors/cases/{name}`. The layout is described in its README. There were 66 cases at first; ADR 0019 adds more.
 - A case is a statement, a customer proof or a whole log. `OfflineProofVerifier` is the .NET form of `verifyInclusion`. It rebuilds the log entry from the statement, so the checkpoint must be the one of exactly that entry. `verifyLog` is added to the TypeScript API.
 - The verifier's name is replaced by `pob-test-vectors` before reports are compared. Everything else is compared byte for byte, including details. Details are therefore part of the shared behavior.
 - Only honest days have a ledger. From it, the checker recomputes the tree, the proof, the digests and the escrow plaintext.

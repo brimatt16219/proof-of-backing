@@ -4,6 +4,7 @@ using Pob.Cli.Vectors;
 using Pob.Core;
 using Pob.Core.Crypto;
 using Pob.Core.Formats;
+using Pob.Core.Jws;
 using Pob.Core.Reports;
 
 namespace Pob.Cli.Tests;
@@ -176,6 +177,20 @@ public sealed class VectorTests : IDisposable
         CopyFolder(Path.Combine(Committed, "keys"), Path.Combine(_root, "keys"));
         Directory.CreateDirectory(Path.Combine(_root, "cases"));
         (await Run("vectors", "check", "--dir", _root)).Error.ShouldContain("no test vectors");
+    }
+
+    [Fact]
+    public async Task Item_totals_that_overflow_are_reported_in_onchain_checks()
+    {
+        using var keys = VectorKeys.Open(Committed);
+        var vector = CommittedCases().Single(v => v.Name == "valid-onchain");
+        const string path = "public/statements/0.jws";
+        var statement = Statement.Parse(JwsCompact.Parse(vector.Text(path)).PayloadBytes);
+        var huge = new ReconcilingItem("other", true, Amount.MaxValue, "x");
+        var changed = statement with { Reconciliation = statement.Reconciliation with { Items = [huge, huge] } };
+        var files = new Dictionary<string, byte[]>(vector.Files) { [path] = Encoding.ASCII.GetBytes(PobJws.Sign(JwsTypes.Statement, changed.ToCanonicalJson(), keys.Fintech)) };
+        var report = await (vector with { Files = files }).VerifyAsync(Cancel);
+        report.Checks.Single(c => c.Outcome == CheckOutcome.Fail).Id.ShouldBe("statement.format");
     }
 
     [Fact]

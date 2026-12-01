@@ -61,11 +61,7 @@ export async function verifyLog(input: LogInput): Promise<VerificationReport> {
   const now = Timestamp.fromNow(input.now);
   const report = new ReportBuilder();
   report.programId = input.programId;
-  const files = await parseFiles({
-    program: await required(input.read, "program.public.json"),
-    fintechJwks: await required(input.read, "keys/fintech.jwks.json"),
-    bankJwks: await required(input.read, "keys/bank.jwks.json"),
-  });
+  const files = await readProgramFiles(input.read);
   if (!report.require("statement.program", files.program.programId === input.programId, `The public files are for ${files.program.programId}.`)) {
     return report.build(now);
   }
@@ -78,8 +74,7 @@ export async function verifyLog(input: LogInput): Promise<VerificationReport> {
     report.statementId = last.statementId;
     checkStatus(report, last.statement, input.localPolicy);
     checkTimeliness(report, last.statement);
-    const gap = missedBusinessDays(asOf.dayNumber(), now.dayNumber(asOf.offsetSeconds));
-    report.add("log.posting_gap", gap >= failAfterMissedDays ? "fail" : gap > 0 ? "warn" : "pass", `${gap} business days passed without a statement.`);
+    postingGap(report, missedBusinessDays(asOf.dayNumber(), now.dayNumber(asOf.offsetSeconds)));
     if (input.quorum > 0) {
       const found: string[] = [];
       for (const witness of witnesses) {
@@ -94,6 +89,20 @@ export async function verifyLog(input: LogInput): Promise<VerificationReport> {
     report.addThrown(error);
   }
   return report.build(now);
+}
+
+/** Reads the program description and keys of a public folder. */
+export async function readProgramFiles(read: ReadFile): Promise<ProgramFiles> {
+  return parseFiles({
+    program: await required(read, "program.public.json"),
+    fintechJwks: await required(read, "keys/fintech.jwks.json"),
+    bankJwks: await required(read, "keys/bank.jwks.json"),
+  });
+}
+
+/** Reports a program that stopped posting: a warning after one missed business day, a failure after three. */
+export function postingGap(report: ReportBuilder, missed: number): void {
+  report.add("log.posting_gap", missed >= failAfterMissedDays ? "fail" : missed > 0 ? "warn" : "pass", `${missed} business days passed without a statement.`);
 }
 
 /** The program's listed witnesses. */

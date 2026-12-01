@@ -657,7 +657,7 @@ verifyLog(input: {
 }): Promise<VerificationReport>;
 ```
 
-`checkpointJws` is the checkpoint of the statement's own log entry, which is rebuilt from the statement. `read` returns a file of the public layout, or null (ADR 0017). `JsonInput` is text, bytes or a parsed object. A `now` string keeps its offset (ADR 0018).
+`checkpointJws` is the checkpoint of the statement's own log entry, which is rebuilt from the statement. `read` returns a file of the public layout, or null (ADR 0017). `verifyOnchain({ programId, read, registry, fromSeq, now })` compares a public folder with a registry, and `verifyInclusion` takes an optional `registry`. `pob-verify-chain` provides one with `ChainRegistry.open({ rpcUrl, registry })` (ADR 0019). `JsonInput` is text, bytes or a parsed object. A `now` string keeps its offset (ADR 0018).
 
 `now` is always passed in, never read from the clock inside the library, so results are reproducible.
 

@@ -23,7 +23,7 @@ docs/generated/
 
 # Node
 node_modules/
-js/pob-verify/dist/
+js/*/dist/
 
 # IDE and OS files
 .vs/

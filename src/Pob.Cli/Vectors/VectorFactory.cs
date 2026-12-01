@@ -12,6 +12,7 @@ using Pob.Core.Formats;
 using Pob.Core.Json;
 using Pob.Core.Jws;
 using Pob.Core.Keys;
+using Pob.Core.Onchain;
 using Pob.Core.Tree;
 using Pob.Publisher;
 
@@ -40,7 +41,7 @@ internal sealed class VectorFactory(VectorKeys keys)
         "0ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
 
     /// <summary>Every case.</summary>
-    public IEnumerable<VectorCase> All() => [.. Valid(), .. Economic(), .. BadStatements(), .. BadAttestations(), .. BadProofs(), .. Logs()];
+    public IEnumerable<VectorCase> All() => [.. Valid(), .. Economic(), .. BadStatements(), .. BadAttestations(), .. BadProofs(), .. Logs(), .. Onchain()];
 
     private IEnumerable<VectorCase> Valid()
     {
@@ -170,6 +171,67 @@ internal sealed class VectorFactory(VectorKeys keys)
             Ascii(PobJws.Sign(JwsTypes.Checkpoint, (Checkpoint.Parse(JwsCompact.Parse(Encoding.ASCII.GetString(b)).PayloadBytes) with { EntryHash = new string('1', 64) }).ToCanonicalJson(), keys.Fintech)));
         yield return good with { Name = "invalid-log-missing-entry", Description = "The second entry is missing.", Files = Without(good.Files, VectorFiles.PublicFolder + PublicPaths.Entry(1)) };
         yield return good with { Name = "invalid-log-quorum", Description = "A witness is required, but none is listed.", Quorum = 1 };
+    }
+
+    private IEnumerable<VectorCase> Onchain()
+    {
+        var log = Log("onchain", "", "2026-01-15", "2026-01-16", "2026-01-19");
+        var good = RegistryOf(log);
+        VectorCase With(string name, string description, VectorRegistry registry) => log with
+        {
+            Name = name,
+            Description = description,
+            Kind = VectorKind.Onchain,
+            Files = Replace(log.Files, (VectorFiles.Registry, VectorCase.Pretty(registry.ToJson()))),
+        };
+        VectorRegistry Program(Func<OnchainProgram, OnchainProgram> change) => good with { Programs = [change(good.Programs[0])] };
+        VectorRegistry Last(Func<OnchainStatement, OnchainStatement> change) => good with { Statements = [.. good.Statements.SkipLast(1), change(good.Statements[^1])] };
+
+        yield return With("valid-onchain", "Three days are posted and final.", good);
+        yield return With("valid-onchain-not-final", "The newest day is posted but not final.", good with { Finalized = 2 });
+        yield return With("warn-onchain-not-posted", "The newest day is published but not posted.", Program(p => p with { Count = 2 }) with { Statements = [.. good.Statements.SkipLast(1)], Finalized = 2 });
+        yield return With("valid-onchain-empty", "Nothing is posted yet.", Program(p => p with { Count = 0 }) with { Statements = [], Finalized = 0 });
+        yield return With("warn-onchain-stopped", "One business day passed without a post.", good) with { Now = Timestamp.Parse("2026-01-21T07:30:00-05:00") };
+        yield return With("fail-onchain-stopped", "Three business days passed without a post.", good) with { Now = Timestamp.Parse("2026-01-23T07:30:00-05:00") };
+        yield return With("invalid-onchain-unregistered", "The program is not registered with the published keys.", Program(p => p with { RegistryId = new string('1', 64) }));
+        yield return With("invalid-onchain-program-key", "The registered program key differs.", Program(p => p with { ProgramKey = new string('1', 64) }));
+        yield return With("invalid-onchain-bank-key", "The bank's onchain key is not in its JWKS.", Program(p => p with { BankKeyThumbprint = keys.Stranger.PublicKey.Thumbprint }));
+        yield return With("invalid-onchain-policy", "The registered policy differs.", Program(p => p with { Policy = new Policy(0, 50) }));
+        yield return With("invalid-onchain-accounts", "The registered FBO accounts differ.", Program(p => p with { FboKeys = [p.FboKeys[0]] }));
+        yield return With("invalid-onchain-digest", "The newest onchain digest differs.", Last(s => s with { Digest = new string('1', 64) }));
+        yield return With("invalid-onchain-root", "The newest onchain root differs.", Last(s => s with { RootHash = new string('1', 64) }));
+        yield return With("invalid-onchain-status", "The newest onchain status is FAIL, but PASS is published.", Last(s => s with { Status = StatementStatus.Fail, CoverageBps = 9000 }));
+        yield return With("invalid-onchain-gap", "The second statement cannot be read onchain.", good with { Statements = [good.Statements[0], good.Statements[2]] });
+        var missing = With("invalid-onchain-missing-file", "The second statement is onchain but not published.", good);
+        yield return missing with { Files = Without(missing.Files, VectorFiles.PublicFolder + PublicPaths.Statement(1)) };
+        var tampered = With("invalid-onchain-signature", "The second published statement has a bad signature.", good);
+        var path = VectorFiles.PublicFolder + PublicPaths.Statement(1);
+        yield return tampered with { Files = Replace(tampered.Files, (path, Ascii($"{tampered.Text(path)[..^6]}AAAAAA"))) };
+    }
+
+    /// <summary>What a registry holds when every day of a log was posted and is final.</summary>
+    private VectorRegistry RegistryOf(VectorCase log)
+    {
+        var program = ProgramPublic.Parse(log.Files[VectorFiles.PublicFolder + PublicPaths.Program]);
+        var bankId = ChainMessages.BankId(keys.Bank.PublicKey);
+        var statements = new List<OnchainStatement>();
+        while (log.Files.TryGetValue(VectorFiles.PublicFolder + PublicPaths.Statement(statements.Count), out var file))
+        {
+            var s = Statement.Parse(JwsCompact.Parse(Encoding.ASCII.GetString(file)).PayloadBytes);
+            statements.Add(new OnchainStatement(
+                s.Log.Seq, Hex.Encode(s.Compact.Digest.Span), Hex.Encode(s.Tree.RootHash.Span), s.Tree.RootSum, s.Tree.TreeSize, s.AsOf.UnixSeconds,
+                s.PublishedAt.UnixSeconds, s.Reconciliation.CoverageBps, s.Reconciliation.Status));
+        }
+        var registered = new OnchainProgram(
+            Hex.Encode(ChainMessages.RegistryId(ProgramId, keys.Fintech.PublicKey, bankId)),
+            Hex.Encode(CompactKeys.ForProgram(ProgramId)),
+            keys.Fintech.PublicKey.Thumbprint,
+            Hex.Encode(bankId),
+            keys.Bank.PublicKey.Thumbprint,
+            program.Policy,
+            [.. ChainMessages.SortedFboKeys(program.FboAccounts).Select(k => Hex.Encode(k))],
+            statements.Count);
+        return new VectorRegistry([registered], statements, statements.Count);
     }
 
     /// <summary>An honest day.</summary>
