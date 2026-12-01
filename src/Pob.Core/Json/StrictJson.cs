@@ -1,15 +1,19 @@
 using System.Text.Json;
+using System.Text.Unicode;
 
 namespace Pob.Core.Json;
 
 /// <summary>
 /// Strict JSON parsing: UTF-8 without a byte order mark, no comments, no trailing commas,
-/// no duplicate member names, a single top-level value.
+/// no duplicate member names, no lone surrogates, a single top-level value.
 /// </summary>
 public static class StrictJson
 {
     /// <summary>Maximum nesting depth accepted by PoB parsers.</summary>
     public const int MaxDepth = 64;
+
+    /// <summary>The same in every implementation, because reports carry it.</summary>
+    private const string InvalidMessage = "The text is not valid JSON.";
 
     private static readonly JsonDocumentOptions Options = new()
     {
@@ -27,17 +31,49 @@ public static class StrictJson
         {
             throw new PobException(ErrorCodes.FormatJson, "JSON must not start with a byte order mark.");
         }
+        if (!Utf8.IsValid(utf8.Span))
+        {
+            throw new PobException(ErrorCodes.FormatJson, InvalidMessage);
+        }
+        JsonDocument? document = null;
         try
         {
-            return JsonDocument.Parse(utf8, Options);
+            document = JsonDocument.Parse(utf8, Options);
+            // Only an escape can make a string that is not valid UTF-16, so most documents need no walk.
+            if (utf8.Span.IndexOf("\\u"u8) >= 0)
+            {
+                RequireUtf16(document.RootElement);
+            }
+            return document;
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
         {
-            throw new PobException(ErrorCodes.FormatJson, $"Invalid JSON: {ex.Message}", ex);
+            document?.Dispose();
+            throw new PobException(ErrorCodes.FormatJson, InvalidMessage, ex);
         }
-        catch (ArgumentException ex)
+    }
+
+    /// <summary>Reads every name and string, which throws for a lone surrogate.</summary>
+    private static void RequireUtf16(JsonElement element)
+    {
+        switch (element.ValueKind)
         {
-            throw new PobException(ErrorCodes.FormatJson, $"Invalid JSON: {ex.Message}", ex);
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    _ = property.Name;
+                    RequireUtf16(property.Value);
+                }
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    RequireUtf16(item);
+                }
+                break;
+            case JsonValueKind.String:
+                _ = element.GetString();
+                break;
         }
     }
 

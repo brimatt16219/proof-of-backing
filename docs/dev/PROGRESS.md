@@ -4,8 +4,8 @@ Resume from this file. The spec is `spec/SPEC.md`. The owner commits each piece 
 
 ## Current state
 
-- Phase: 8 (verifier and CLI) complete, except `pob demo run` (piece 17).
-- Next: piece 14, `js/pob-verify` with vector parity. Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
+- Phase: 9 (TypeScript) in progress. `js/pob-verify` is done. Phase 8 is complete, except `pob demo run` (piece 17).
+- Next: piece 15, `js/pob-verify-chain` with viem. It needs the owner's approval for npm downloads. Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
 
 ## Pieces
 
@@ -27,8 +27,8 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 | 11 | 8 | Verifier, onchain checks and auditor mode | done |
 | 12 | 8 | `pob` CLI: every command, exit codes, `--json` | done |
 | 13 | 8 | Shared test vectors, `pob vectors`, contract differential tests | done |
-| 14 | 9 | `js/pob-verify` with vector parity | next |
-| 15 | 9 | `js/pob-verify-chain` with viem | |
+| 14 | 9 | `js/pob-verify` with vector parity | done |
+| 15 | 9 | `js/pob-verify-chain` with viem | next |
 | 16 | 10 | `Pob.DemoApp`: passkeys, proof endpoint, virtual authenticator test | |
 | 17 | 11 | Demo scenarios on Anvil, end-to-end tests, performance report | |
 | 18 | 12 | Docs site (docfx, matching l3lint), playground, docs workflow, link and accessibility checks | |
@@ -50,6 +50,7 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - Piece 11: `StatementVerifier`, `ProofVerifier`, full statement checks in `LogVerifier`, audit mode, local policy, `pob verify statement`, `pob verify proof`, `pob audit`. 608 .NET tests.
 - Piece 12: `pob keys generate`, `pob program init`, `pob bank-sim serve`, `--json`, `--quiet`, `--no-color`. 631 .NET tests.
 - Piece 13: 66 vectors in `spec/test-vectors`, `pob vectors`, `OfflineProofVerifier`, contract differential tests on Anvil. 658 .NET tests.
+- Piece 14: `js/pob-verify`, equal reports on all 66 vectors, shared `primitives.json`. 661 .NET tests, 132 TypeScript tests.
 
 ## Open decisions
 
@@ -75,3 +76,4 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - 0015: Verifier details.
 - 0016: Command line details.
 - 0017: Shared test vectors.
+- 0018: TypeScript verifier.

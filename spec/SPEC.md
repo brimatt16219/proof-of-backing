@@ -520,7 +520,7 @@ The FDIC's 2024 proposal (12 CFR Part 375) would require a standardized pipe-del
 | Chain access from TypeScript | viem, in a separate `pob-verify-chain` package so the core verifier stays dependency-free |
 | Passkeys | Fido2NetLib (server) and SimpleWebAuthn (browser) |
 | .NET tests | xUnit plus FsCheck property tests |
-| Embeddable verifier | TypeScript (strict), ES modules, zero runtime dependencies, WebCrypto and BigInt only; runs in browsers and Node 22+ |
+| Embeddable verifier | TypeScript (strict), ES modules, zero runtime dependencies, WebCrypto and BigInt only; runs in browsers and Node 22.18+ |
 | JS tests | `node:test` |
 | Docs site | Same generator, theme and layout as l3lint's docs site; if that repository is not available locally, Astro Starlight |
 | Hosting | GitHub Pages, deployed by GitHub Actions (`actions/deploy-pages`) |
@@ -640,22 +640,24 @@ Authentication between fintech and bank (mutual TLS or OAuth 2.0 client credenti
 
 ```ts
 verifyStatement(input: {
-  statementJws: string; program: ProgramPublic; fintechJwks: Jwks; bankJwks: Jwks; now: Date;
+  statementJws: string; program: JsonInput; fintechJwks: JsonInput; bankJwks: JsonInput;
+  now: Date | string; localPolicy?: Policy;
 }): Promise<VerificationReport>;
 
 verifyInclusion(input: {
-  proof: InclusionProof; customerRef: string; statementJws: string;
-  checkpointJws: string; cosignatures: string[]; witnessJwks: Record<string, Jwks>;
-  quorum: number; program: ProgramPublic; fintechJwks: Jwks; bankJwks: Jwks; now: Date;
+  proof: JsonInput; customerRef: string; statementJws: string;
+  checkpointJws: string; cosignatures: string[]; witnessJwks: Record<string, JsonInput>;
+  quorum: number; program: JsonInput; fintechJwks: JsonInput; bankJwks: JsonInput;
+  now: Date | string; localPolicy?: Policy;
 }): Promise<VerificationReport>;
 
 verifyLog(input: {
   programId: string; read: (path: string) => Promise<Uint8Array | null>;
-  fromSeq: number; quorum: number; now: Date;
+  fromSeq: number; quorum: number; now: Date | string; localPolicy?: Policy;
 }): Promise<VerificationReport>;
 ```
 
-`checkpointJws` is the checkpoint of the statement's own log entry, which is rebuilt from the statement. `read` returns a file of the public layout, or null (ADR 0017).
+`checkpointJws` is the checkpoint of the statement's own log entry, which is rebuilt from the statement. `read` returns a file of the public layout, or null (ADR 0017). `JsonInput` is text, bytes or a parsed object. A `now` string keeps its offset (ADR 0018).
 
 `now` is always passed in, never read from the clock inside the library, so results are reproducible.
 

@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <None Include="..\..\spec\schemas\*.json" Link="schemas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\spec\test-vectors\primitives.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

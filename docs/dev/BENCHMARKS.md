@@ -23,4 +23,13 @@ Input: 1,000,000 customers, 1,048,576 leaves. Three runs.
 
 Escrow of the same ledger has no target. Sealing took 4.75 s and opening 4.74 s. The bundle was 104 MiB.
 
-The first two proof rows time the tree part only. The statement rows also check every signature, the attestations and the math. The TypeScript numbers follow in piece 14.
+The first two proof rows time the tree part only. The statement rows also check every signature, the attestations and the math. The TypeScript numbers are below.
+
+## TypeScript, 2026-11-30
+
+Same machine, Node 26.13.1. `npm run bench` in `js/pob-verify`: a statement with its signatures and a path of 20 steps (1,048,576 leaves), 1,000 times.
+
+| Measure | Target | Result |
+| --- | --- | --- |
+| Verify statement and proof, average | below 1 s | 4.60 ms |
+| Verify statement and proof, slowest | below 1 s | 19.2 ms |

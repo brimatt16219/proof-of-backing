@@ -65,7 +65,6 @@ public class FormatTests
     [InlineData(FormatTypes.LogEntry, "seq", "1e2")]
     [InlineData(FormatTypes.LogEntry, "program_id", "\"../up\"")]
     [InlineData(FormatTypes.LogEntry, "program_id", "\"a/b\"")]
-    [InlineData(FormatTypes.LogEntry, "program_id", "\"\\ud800\"")]
     [InlineData(FormatTypes.InclusionProof, "leaf_index", "16777216")]
     [InlineData(FormatTypes.EscrowBundle, "recipient_kid", "\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\"")]
     [InlineData(FormatTypes.VerificationReport, "status", "\"WARN\"")]

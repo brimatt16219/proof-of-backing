@@ -1,5 +1,5 @@
 # Pull request and main branch gate: build, format, test.
-# Later phases add coverage, vector parity, the TypeScript verifier and the docs checks.
+# Later phases add the docs checks.
 # Third-party actions are pinned by full commit SHA.
 name: ci
 
@@ -79,3 +79,25 @@ jobs:
         run: |
           pipx install slither-analyzer==0.11.6
           slither . --fail-high
+
+  typescript:
+    name: TypeScript verifier
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js/pob-verify
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install pinned dependencies
+        run: npm ci --ignore-scripts
+      - name: Check types
+        run: npm run check
+      - name: Test against the shared vectors
+        run: npm run coverage
+      - name: Build
+        run: npm run build
+      - name: Benchmark
+        run: npm run bench

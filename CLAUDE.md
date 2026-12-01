@@ -25,6 +25,15 @@ forge coverage --ir-minimum --no-match-contract Invariant
 slither . --fail-high
 ```
 
+TypeScript (Node 22.18 or later, in `js/pob-verify/`):
+
+```
+npm ci --ignore-scripts
+npm run check
+npm run coverage
+npm run build
+```
+
 After a contract change, run `forge build` and `node export-artifacts.mjs` in `contracts/`. The .NET chain tests need Foundry.
 
 The test runner is Microsoft.Testing.Platform (see `global.json`), so use `dotnet test --solution` or `dotnet test --project`.

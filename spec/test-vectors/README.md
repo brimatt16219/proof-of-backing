@@ -13,6 +13,8 @@ pob vectors generate --out <new folder>
 
 `generate` uses the keys in `<new folder>/keys` if they exist. ECDSA signatures and escrow encryption are random, so a new run gives other signatures, statement ids and entry hashes. Everything else stays the same.
 
+`primitives.json` lists JSON texts, timestamps, amounts and base64url that every implementation must read or refuse alike.
+
 ## Case folders
 
 The first word of a name is the report status: `valid` (PASS), `warn`, `fail` or `invalid`.

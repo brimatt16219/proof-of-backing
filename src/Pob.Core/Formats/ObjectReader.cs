@@ -79,18 +79,7 @@ internal sealed partial class ObjectReader
 
     public string AsString(JsonElement value, string name)
     {
-        if (value.ValueKind != JsonValueKind.String)
-        {
-            throw Fail(name, "must be a string");
-        }
-        try
-        {
-            return value.GetString()!;
-        }
-        catch (InvalidOperationException ex)
-        {
-            throw new PobException(ErrorCodes.FormatSchema, $"{_path}.{name} is not valid UTF-16.", ex);
-        }
+        return value.ValueKind == JsonValueKind.String ? value.GetString()! : throw Fail(name, "must be a string");
     }
 
     public void Constant(string name, string expected)
