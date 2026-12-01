@@ -590,7 +590,7 @@ Published at `https://<owner>.github.io/proof-of-backing/` from the `docs/` fold
 | Security | Threat model, onchain threats, what PoB does not catch, detection-probability math, how to report a vulnerability |
 | Project | FAQ, roadmap, changelog, license, contributing |
 
-The docs build must generate the demo artifacts and the CLI reference from the code, so the site can never drift from the implementation. It must meet WCAG 2.2 AA (headings, contrast, keyboard use, labelled form fields in the playground) and work at phone width.
+The docs build must generate the demo artifacts and the CLI reference from the code, so the site can never drift from the implementation. Generated pages are not committed (ADR 0022). It must meet WCAG 2.2 AA (headings, contrast, keyboard use, labelled form fields in the playground) and work at phone width.
 
 ## 10. CLI and HTTP API reference
 

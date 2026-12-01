@@ -40,6 +40,8 @@ After a contract change, run `forge build` and `node export-artifacts.mjs` in `c
 
 The test runner is Microsoft.Testing.Platform (see `global.json`), so use `dotnet test --solution` or `dotnet test --project`.
 
+Documentation: `node docs/build.mjs` builds the site into `docs/_site`, and `--check` also checks it. Reference, demo and some project pages are generated and not committed.
+
 ## Hard constraints (spec section 12)
 
 1. No git push, tags, releases, package publishing or enabling GitHub Pages. Write workflows only. Commit only when the owner asks.

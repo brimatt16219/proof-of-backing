@@ -1,0 +1,13 @@
+/* Contrast and phone width on top of the docfx modern template. */
+img[src$=".svg"] { max-width: 100%; height: auto; }
+article a:not(.btn) { text-decoration: underline; }
+fieldset { border: 1px solid var(--bs-border-color); border-radius: .4rem; padding: .5rem 1rem; margin-bottom: 1rem; }
+legend { float: none; width: auto; padding: 0 .4rem; font-size: 1.05rem; }
+#result .pass { border-left: .3rem solid #0f6b2f; padding-left: .75rem; }
+#result .warn { border-left: .3rem solid #7a4b00; padding-left: .75rem; }
+#result .fail, #result .invalid { border-left: .3rem solid #a4161a; padding-left: .75rem; }
+#result li { overflow-wrap: anywhere; }
+
+[data-bs-theme="dark"] .text-secondary,
+[data-bs-theme="dark"] .link-secondary { color: #adb5bd !important; }
+[data-bs-theme="light"] .hljs-attr { color: #a30000; }

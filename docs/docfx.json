@@ -1,0 +1,57 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "build": {
+    "content": [
+      {
+        "files": [
+          "index.md",
+          "toc.yml",
+          "getting-started/**.{md,yml}",
+          "concepts/**.{md,yml}",
+          "guides/**.{md,yml}",
+          "reference/**.md",
+          "reference/toc.yml",
+          "playground/**.md",
+          "demo/**.md",
+          "demo/toc.yml",
+          "security/**.{md,yml}",
+          "project/**.{md,yml}",
+          "decisions/**.{md,yml}",
+          "dev/BENCHMARKS.md",
+          "dev/GAS.md"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "images/**",
+          "reference/schemas/*.json",
+          "playground/playground.js",
+          "playground/sample/**",
+          "demo/**/*.json",
+          "demo/**/*.jws"
+        ]
+      }
+    ],
+    "output": "_site",
+    "template": [
+      "default",
+      "modern",
+      "template"
+    ],
+    "globalMetadata": {
+      "_appName": "Proof of Backing",
+      "_appTitle": "Proof of Backing",
+      "_appFooter": "Proof of Backing is licensed under Apache-2.0. It produces evidence. It is not legal advice or an audit opinion.",
+      "_appLogoPath": "images/logo.svg",
+      "_appFaviconPath": "images/logo.svg",
+      "_lang": "en",
+      "_enableSearch": true,
+      "_disableContribution": true
+    },
+    "sitemap": {
+      "baseUrl": "https://brimatt16219.github.io/proof-of-backing/"
+    }
+  }
+}

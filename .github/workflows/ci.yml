@@ -1,5 +1,4 @@
 # Pull request and main branch gate: build, format, test.
-# Later phases add the docs checks.
 # Third-party actions are pinned by full commit SHA.
 name: ci
 

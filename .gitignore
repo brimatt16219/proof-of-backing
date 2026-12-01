@@ -19,7 +19,15 @@ out/
 # Docs build output
 docs/_site/
 docs/obj/
-docs/generated/
+docs/reference/
+docs/demo/
+docs/decisions/toc.yml
+docs/playground/playground.js
+docs/playground/sample/
+docs/project/changelog.md
+docs/project/contributing.md
+docs/project/license.md
+docs/security/reporting.md
 
 # Node
 node_modules/

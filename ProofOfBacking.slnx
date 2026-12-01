@@ -20,5 +20,6 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Pob.Benchmarks/Pob.Benchmarks.csproj" />
+    <Project Path="tools/Pob.DocsGen/Pob.DocsGen.csproj" />
   </Folder>
 </Solution>

@@ -4,8 +4,8 @@ Resume from this file. The spec is `spec/SPEC.md`. The owner commits each piece 
 
 ## Current state
 
-- Phase: 11 (demos) complete. Phases 0 to 10 are complete.
-- Next: piece 18, docs site. NOTICE must list the bundled MIT packages (piece 19). Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
+- Phase: 12 (docs site) complete. Phases 0 to 11 are complete.
+- Next: piece 19, hardening, README, NOTICE, release workflow and the final report. NOTICE must list the bundled MIT packages (piece 19). Foundry 1.10.1 is in `~/.foundry/bin` and Slither 0.11.6 in `~/.slither-venv`. Neither is on PATH.
 
 ## Pieces
 
@@ -31,8 +31,8 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 | 15 | 9 | `js/pob-verify-chain` with viem | done |
 | 16 | 10 | `Pob.DemoApp`: passkeys, proof endpoint, virtual authenticator test | done |
 | 17 | 11 | Demo scenarios on Anvil, end-to-end tests, performance report | done |
-| 18 | 12 | Docs site (docfx, matching l3lint), playground, docs workflow, link and accessibility checks | next |
-| 19 | 13 | Hardening, README and project files, final review, final report | |
+| 18 | 12 | Docs site (docfx, matching l3lint), playground, docs workflow, link and accessibility checks | done |
+| 19 | 13 | Hardening, README and project files, final review, final report | next |
 
 ## Done
 
@@ -54,11 +54,11 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - Piece 15: `js/pob-verify-chain`, `verifyOnchain`, 17 onchain vectors (83 in all). 663 .NET tests, 159 TypeScript tests.
 - Piece 16: `Pob.DemoApp` with passkeys, `js/demo-app`, browser tests with a virtual authenticator. 678 .NET tests, 159 TypeScript tests.
 - Piece 17: `pob demo run` with seven scenarios on Anvil, `demo/` scripts, performance report. 691 .NET tests, 159 TypeScript tests.
+- Piece 18: docs site with docfx, `tools/Pob.DocsGen`, playground, site checks, `docs.yml`, LICENSE, CHANGELOG, CONTRIBUTING, SECURITY.
 
 ## Open decisions
 
-- Remaining spec conflicts listed in ADR 0004, each settled in its own phase.
-- Docs generator: `../l3lint` exists and uses docfx, so the docs site will use docfx with the same theme and Pages workflow (ADR to be written in piece 18).
+- None. Every conflict listed in ADR 0004 is settled.
 
 ## ADRs
 
@@ -83,3 +83,4 @@ Each piece is one commit. Phases follow spec section 13; large phases are split.
 - 0019: TypeScript chain reader.
 - 0020: Demo app and passkeys.
 - 0021: Demo scenarios.
+- 0022: Documentation site.

@@ -27,6 +27,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Pob.Cli.Tests" />
     <InternalsVisibleTo Include="Pob.EndToEnd.Tests" />
+    <InternalsVisibleTo Include="Pob.DocsGen" />
   </ItemGroup>
 
 </Project>

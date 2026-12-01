@@ -1,0 +1,10 @@
+- name: Threat model
+  href: index.md
+- name: Onchain threats
+  href: onchain.md
+- name: What PoB does not catch
+  href: limits.md
+- name: Detection odds
+  href: detection.md
+- name: Report a vulnerability
+  href: reporting.md
